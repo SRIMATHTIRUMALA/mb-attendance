@@ -20,6 +20,18 @@ from app.models.daily_work import DailyWorkEntry
 from app.models.request import CorrectionRequest, LeaveRequest
 from app.services.schedule_service import check_day_status, calculate_working_days, IST
 
+HOURLY_SLOTS = [
+    ("9:00 AM -10:00 AM", (9, 0), (10, 0)),
+    ("10:00 AM -11:00 AM", (10, 0), (11, 0)),
+    ("11:00 AM -12:00 PM", (11, 0), (12, 0)),
+    ("12:00 PM - 1:00 PM", (12, 0), (13, 0)),
+    ("1:00 PM - 2:00PM", (13, 0), (14, 0)), # Lunch slot
+    ("2:00 PM - 3:00PM", (14, 0), (15, 0)),
+    ("3:00 PM - 4:00PM", (15, 0), (16, 0)),
+    ("4:00 PM - 5:00PM", (16, 0), (17, 0)),
+    ("5:00 PM - 6:00PM", (17, 0), (18, 0)),
+]
+
 def format_time_ist(dt: Optional[datetime]) -> str:
     if not dt:
         return "--"
@@ -57,11 +69,13 @@ def get_employee_daily_data(db: Session, employee: Profile, target_date: date) -
     work_list = []
     for w in works:
         work_list.append({
-            "id": w.id,
+            "id": str(w.id),
             "description": w.work_description,
             "details": w.work_details or "",
             "start_time": w.start_time.strftime("%I:%M %p") if w.start_time else "",
             "end_time": w.end_time.strftime("%I:%M %p") if w.end_time else "",
+            "raw_start": w.start_time,
+            "raw_end": w.end_time,
             "is_submitted": w.is_submitted
         })
 
@@ -72,22 +86,23 @@ def get_employee_daily_data(db: Session, employee: Profile, target_date: date) -
         CorrectionRequest.status == "pending"
     ).first()
 
-    # Determine status display
     status_label = "Absent"
     if day_status["is_holiday"]:
         status_label = f"Holiday ({day_status['holiday_name']})"
     elif day_status["is_weekly_off"]:
-        status_label = "Weekly Off"
+        status_label = "WEEK OFF"
     elif record:
         status_label = record.status.capitalize()
-    
+
     return {
-        "employee_id": employee.id,
+        "employee_id": str(employee.id),
         "employee_code": employee.employee_id,
         "employee_name": employee.full_name,
         "designation": employee.designation,
         "date": target_date,
         "attendance_status": status_label,
+        "is_weekly_off": day_status["is_weekly_off"],
+        "is_holiday": day_status["is_holiday"],
         "check_in_time": format_time_ist(record.check_in_time) if record else "--",
         "check_out_time": format_time_ist(record.check_out_time) if record else "--",
         "late_minutes": record.late_minutes if record else 0,
@@ -118,7 +133,7 @@ def get_employee_range_data(db: Session, employee: Profile, start_date: date, en
             present_days += 1
             if item["late_minutes"] > 0:
                 late_days += 1
-        elif "Weekly Off" in item["attendance_status"]:
+        elif item["is_weekly_off"] or "WEEK OFF" in item["attendance_status"]:
             weekly_off_days += 1
         elif "Leave" in item["attendance_status"]:
             leave_days += 1
@@ -133,7 +148,7 @@ def get_employee_range_data(db: Session, employee: Profile, start_date: date, en
     scheduled_working_days = calculate_working_days(db, employee.id, start_date, end_date)
 
     return {
-        "employee_id": employee.id,
+        "employee_id": str(employee.id),
         "employee_code": employee.employee_id,
         "employee_name": employee.full_name,
         "designation": employee.designation,
@@ -152,135 +167,152 @@ def get_employee_range_data(db: Session, employee: Profile, start_date: date, en
 def generate_weekly_excel_report(db: Session, employee: Profile, start_date: date, end_date: date) -> io.BytesIO:
     """
     Generates single-employee Weekly Activity & Attendance Excel file.
-    Tailored so the employee can download and share via WhatsApp as requested!
+    Exact replica of MB Solar Hub's official Google Sheet template!
     """
     data = get_employee_range_data(db, employee, start_date, end_date)
     wb = openpyxl.Workbook()
     ws = wb.active
-    ws.title = f"Activity-{employee.employee_id}"
+    ws.title = employee.full_name[:30]
 
-    # Styles
-    title_font = Font(name="Calibri", size=15, bold=True, color="1E293B")
-    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
-    bold_font = Font(name="Calibri", size=11, bold=True, color="0F172A")
-    regular_font = Font(name="Calibri", size=10, color="334155")
-    warning_font = Font(name="Calibri", size=10, bold=True, color="B91C1C")
+    # Fonts
+    banner_font = Font(name="Calibri", size=13, bold=True, color="000000")
+    header_font = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    bold_font = Font(name="Calibri", size=10, bold=True, color="000000")
+    cell_font = Font(name="Calibri", size=9, color="1E293B")
+    off_font = Font(name="Calibri", size=10, bold=True, color="475569")
+    lunch_font = Font(name="Calibri", size=9, bold=True, color="6B21A8")
 
-    solar_fill = PatternFill(start_color="D97706", end_color="D97706", fill_type="solid") # MB Solar Hub Amber
-    navy_fill = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
-    sub_fill = PatternFill(start_color="F1F5F9", end_color="F1F5F9", fill_type="solid")
-    warn_fill = PatternFill(start_color="FEE2E2", end_color="FEE2E2", fill_type="solid")
+    # Fills matching MB Solar Hub official sheet
+    yellow_fill = PatternFill(start_color="FFE033", end_color="FFE033", fill_type="solid") # Top yellow banner
+    blue_header_fill = PatternFill(start_color="2B579A", end_color="2B579A", fill_type="solid") # Header blue
+    lunch_fill = PatternFill(start_color="F3E8FF", end_color="F3E8FF", fill_type="solid") # Purple-ish lunch break
+    off_fill = PatternFill(start_color="F1F5F9", end_color="F1F5F9", fill_type="solid") # Slate week off
 
     thin_border = Border(
-        left=Side(style='thin', color='CBD5E1'),
-        right=Side(style='thin', color='CBD5E1'),
-        top=Side(style='thin', color='CBD5E1'),
-        bottom=Side(style='thin', color='CBD5E1')
+        left=Side(style='thin', color='B0C4DE'),
+        right=Side(style='thin', color='B0C4DE'),
+        top=Side(style='thin', color='B0C4DE'),
+        bottom=Side(style='thin', color='B0C4DE')
     )
 
-    # Header Banner
-    ws.merge_cells("A1:H1")
-    ws["A1"] = "MB SOLAR HUB — WEEKLY ATTENDANCE & WORK REPORT"
-    ws["A1"].font = title_font
+    # 1. Yellow Header Banner (Row 1)
+    ws.merge_cells("A1:J1")
+    ws["A1"] = f"MB Solar Hub (India's #1 Solar Aggregator Platform) - Daily Activity - {employee.full_name}"
+    ws["A1"].font = banner_font
+    ws["A1"].fill = yellow_fill
     ws["A1"].alignment = Alignment(horizontal="center", vertical="center")
-    ws.row_dimensions[1].height = 30
+    ws.row_dimensions[1].height = 28
 
-    # Meta Info
-    ws["A3"] = "Employee Name:"
-    ws["B3"] = employee.full_name
-    ws["A4"] = "Employee ID:"
-    ws["B4"] = employee.employee_id
-    ws["A5"] = "Designation:"
-    ws["B5"] = employee.designation
+    # 2. Employee Info (Row 2)
+    ws["A2"] = "Employee Name :"
+    ws["B2"] = employee.full_name
+    ws["E2"] = "Designation :"
+    ws["F2"] = employee.designation
+    ws["A2"].font = bold_font
+    ws["B2"].font = cell_font
+    ws["E2"].font = bold_font
+    ws["F2"].font = cell_font
+    ws.row_dimensions[2].height = 22
 
-    ws["E3"] = "Week Range:"
-    ws["F3"] = f"{start_date.strftime('%d-%b-%Y')} to {end_date.strftime('%d-%b-%Y')}"
-    ws["E4"] = "Scheduled Work Days:"
-    ws["F4"] = data["scheduled_working_days"]
-    ws["E5"] = "Present Days / Late:"
-    ws["F5"] = f"{data['present_days']} / {data['late_days']}"
+    # 3. Timings Header Label (Row 4 & 5)
+    ws.merge_cells("B4:J4")
+    ws["B4"] = "Timings"
+    ws["B4"].font = bold_font
+    ws["B4"].alignment = Alignment(horizontal="center", vertical="center")
 
-    for r in range(3, 6):
-        ws[f"A{r}"].font = bold_font
-        ws[f"B{r}"].font = regular_font
-        ws[f"E{r}"].font = bold_font
-        ws[f"F{r}"].font = regular_font
-
-    if data["has_unresolved_corrections"]:
-        ws.merge_cells("A6:H6")
-        ws["A6"] = "⚠️ ATTENTION: This report contains pending/unresolved attendance correction requests."
-        ws["A6"].font = warning_font
-        ws["A6"].fill = warn_fill
-        ws["A6"].alignment = Alignment(horizontal="center")
-
-    # Table Headers
+    # 4. Table Headers (Row 6)
     headers = [
-        "Date", "Day", "Attendance Status", "In Time", "Out Time",
-        "Late (Mins)", "Lunch Status", "Daily Work Activities (Description & Feedback)"
+        "DATE",
+        "9:00 AM -10:00 AM",
+        "10:00 AM -11:00 AM",
+        "11:00 AM -12:00 PM",
+        "12:00 PM - 1:00 PM",
+        "1:00 PM - 2:00PM",
+        "2:00 PM - 3:00PM",
+        "3:00 PM - 4:00PM",
+        "4:00 PM - 5:00PM",
+        "5:00 PM - 6:00PM"
     ]
-    start_row = 8
+
     for col_idx, h in enumerate(headers, 1):
-        cell = ws.cell(row=start_row, column=col_idx, value=h)
+        cell = ws.cell(row=6, column=col_idx, value=h)
         cell.font = header_font
-        cell.fill = navy_fill
+        cell.fill = blue_header_fill
         cell.alignment = Alignment(horizontal="center", vertical="center", wrap_text=True)
         cell.border = thin_border
-    ws.row_dimensions[start_row].height = 24
+    ws.row_dimensions[6].height = 28
 
-    current_row = start_row + 1
-    for day_data in data["daily_items"]:
-        d_val = day_data["date"]
-        # Format activities
-        activities = []
-        for w in day_data["work_entries"]:
-            act_text = f"• {w['description']}"
-            if w.get("details"):
-                act_text += f"\n  Details: {w['details']}"
-            activities.append(act_text)
-        act_display = "\n\n".join(activities) if activities else "No activity logged."
+    # 5. Populate Data Rows starting at Row 7
+    current_row = 7
+    for day in data["daily_items"]:
+        d_val = day["date"]
+        date_str = d_val.strftime("%Y-%m-%d")
+        is_off = day["is_weekly_off"] or day["attendance_status"] == "WEEK OFF"
 
-        lunch_display = f"Out: {day_data['lunch_out_time']} | In: {day_data['lunch_in_time']}"
-        if day_data["lunch_late_minutes"] > 0:
-            lunch_display += f" ({day_data['lunch_late_minutes']}m late return)"
+        ws.cell(row=current_row, column=1, value=date_str).font = bold_font
+        ws.cell(row=current_row, column=1).alignment = Alignment(horizontal="center", vertical="center")
+        ws.cell(row=current_row, column=1).border = thin_border
 
-        row_values = [
-            d_val.strftime("%d-%b-%Y"),
-            d_val.strftime("%A"),
-            day_data["attendance_status"],
-            day_data["check_in_time"],
-            day_data["check_out_time"],
-            day_data["late_minutes"] if day_data["late_minutes"] > 0 else "-",
-            lunch_display,
-            act_display
-        ]
+        if is_off:
+            # Entire row marked WEEK OFF
+            for col_idx in range(2, 11):
+                cell = ws.cell(row=current_row, column=col_idx, value="WEEK OFF" if col_idx == 6 else "")
+                cell.font = off_font
+                cell.fill = off_fill
+                cell.border = thin_border
+                cell.alignment = Alignment(horizontal="center", vertical="center")
+            ws.row_dimensions[current_row].height = 24
+        else:
+            # Group daily work entries by slot or place into matching columns
+            entries = day["work_entries"]
+            # Fill default lunch slot
+            ws.cell(row=current_row, column=6, value="LUNCH BREAK").font = lunch_font
+            ws.cell(row=current_row, column=6).fill = lunch_fill
+            ws.cell(row=current_row, column=6).alignment = Alignment(horizontal="center", vertical="center")
 
-        for col_idx, val in enumerate(row_values, 1):
-            cell = ws.cell(row=current_row, column=col_idx, value=val)
-            cell.font = regular_font
-            cell.border = thin_border
-            if col_idx in [1, 2, 3, 4, 5, 6]:
-                cell.alignment = Alignment(horizontal="center", vertical="top")
-            else:
+            # Map entries to columns
+            # Column mapping: 2: 9-10, 3: 10-11, 4: 11-12, 5: 12-1, 6: Lunch, 7: 2-3, 8: 3-4, 9: 4-5, 10: 5-6
+            for col_idx in [2, 3, 4, 5, 7, 8, 9, 10]:
+                cell = ws.cell(row=current_row, column=col_idx)
+                cell.font = cell_font
+                cell.border = thin_border
                 cell.alignment = Alignment(horizontal="left", vertical="top", wrap_text=True)
-            
-            # Subtle highlight on weekly off or unresolved
-            if "Weekly Off" in day_data["attendance_status"]:
-                cell.fill = sub_fill
-            if day_data["has_unresolved_correction"] and col_idx == 3:
-                cell.fill = warn_fill
 
-        ws.row_dimensions[current_row].height = max(30, 20 + len(activities) * 22)
+            # Assign work entries
+            for i, w in enumerate(entries):
+                text_content = w["description"]
+                if w.get("details"):
+                    text_content += f"\n{w['details']}"
+
+                # Match by hour if start_time available
+                placed = False
+                if w.get("raw_start"):
+                    h = w["raw_start"].hour
+                    # Map hour to column
+                    col_map = {9: 2, 10: 3, 11: 4, 12: 5, 14: 7, 15: 8, 16: 9, 17: 10}
+                    if h in col_map:
+                        target_col = col_map[h]
+                        existing = ws.cell(row=current_row, column=target_col).value
+                        ws.cell(row=current_row, column=target_col, value=(existing + "\n" if existing else "") + text_content)
+                        placed = True
+
+                if not placed:
+                    # Place sequentially in open work slots (skipping column 6 lunch)
+                    target_col = [2, 3, 4, 5, 7, 8, 9, 10][min(i, 7)]
+                    existing = ws.cell(row=current_row, column=target_col).value
+                    ws.cell(row=current_row, column=target_col, value=(existing + "\n" if existing else "") + text_content)
+
+            # Ensure border on lunch slot too
+            ws.cell(row=current_row, column=6).border = thin_border
+            ws.row_dimensions[current_row].height = 42
+
         current_row += 1
 
-    # Column dimensions
-    ws.column_dimensions['A'].width = 14
-    ws.column_dimensions['B'].width = 13
-    ws.column_dimensions['C'].width = 18
-    ws.column_dimensions['D'].width = 12
-    ws.column_dimensions['E'].width = 12
-    ws.column_dimensions['F'].width = 13
-    ws.column_dimensions['G'].width = 28
-    ws.column_dimensions['H'].width = 50
+    # Column widths
+    ws.column_dimensions['A'].width = 13
+    for c in ['B', 'C', 'D', 'E', 'G', 'H', 'I', 'J']:
+        ws.column_dimensions[c].width = 24
+    ws.column_dimensions['F'].width = 16
 
     output = io.BytesIO()
     wb.save(output)
@@ -289,76 +321,90 @@ def generate_weekly_excel_report(db: Session, employee: Profile, start_date: dat
 
 def generate_pdf_report(db: Session, employee: Profile, start_date: date, end_date: date) -> io.BytesIO:
     """
-    Generates a clean PDF Report for the employee using ReportLab.
+    Generates official individual employee PDF report using ReportLab.
     """
     data = get_employee_range_data(db, employee, start_date, end_date)
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(buffer, pagesize=A4, rightMargin=24, leftMargin=24, topMargin=24, bottomMargin=24)
-    story = []
+    output = io.BytesIO()
+    doc = SimpleDocTemplate(output, pagesize=A4, rightMargin=25, leftMargin=25, topMargin=25, bottomMargin=25)
     styles = getSampleStyleSheet()
 
     title_style = ParagraphStyle(
-        'DocTitle',
+        'ReportTitle',
         parent=styles['Heading1'],
         fontName='Helvetica-Bold',
-        fontSize=16,
-        leading=20,
+        fontSize=15,
         textColor=colors.HexColor('#0F172A'),
-        alignment=1 # Center
+        alignment=1,
+        spaceAfter=6
     )
 
-    sub_style = ParagraphStyle(
-        'DocSub',
+    meta_style = ParagraphStyle(
+        'ReportMeta',
         parent=styles['Normal'],
         fontName='Helvetica',
-        fontSize=10,
-        leading=14,
-        textColor=colors.HexColor('#475569')
+        fontSize=9,
+        textColor=colors.HexColor('#334155'),
+        alignment=0
     )
 
-    story.append(Paragraph("<b>MB SOLAR HUB</b>", title_style))
-    story.append(Paragraph("Employee Attendance & Daily Work Report", ParagraphStyle('SubHeader', parent=title_style, fontSize=12, textColor=colors.HexColor('#D97706'))))
-    story.append(Spacer(1, 12))
+    cell_style = ParagraphStyle(
+        'TableCell',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=7.5,
+        leading=10,
+        textColor=colors.HexColor('#1E293B')
+    )
 
-    meta_text = f"""
-    <b>Employee Name:</b> {employee.full_name} &nbsp;&nbsp;|&nbsp;&nbsp; <b>ID:</b> {employee.employee_id} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Designation:</b> {employee.designation}<br/>
-    <b>Period:</b> {start_date.strftime('%d-%b-%Y')} to {end_date.strftime('%d-%b-%Y')} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Scheduled Work Days:</b> {data['scheduled_working_days']} &nbsp;&nbsp;|&nbsp;&nbsp; <b>Present Days:</b> {data['present_days']}
-    """
-    story.append(Paragraph(meta_text, sub_style))
-    story.append(Spacer(1, 10))
+    elements = []
+    elements.append(Paragraph("<b>MB SOLAR HUB</b> — Official Work & Attendance Report", title_style))
+    elements.append(Paragraph("<i>India's #1 Solar Aggregator Platform</i>", ParagraphStyle('Sub', parent=title_style, fontSize=9, textColor=colors.HexColor('#D97706'))))
+    elements.append(Spacer(1, 10))
 
-    if data["has_unresolved_corrections"]:
-        warn_style = ParagraphStyle('Warn', parent=sub_style, textColor=colors.HexColor('#DC2626'), backColor=colors.HexColor('#FEE2E2'))
-        story.append(Paragraph("⚠️ <b>Notice:</b> This report contains pending attendance corrections.", warn_style))
-        story.append(Spacer(1, 10))
+    meta_table = [
+        [
+            Paragraph(f"<b>Employee:</b> {employee.full_name} ({employee.employee_id})", meta_style),
+            Paragraph(f"<b>Period:</b> {start_date.strftime('%d-%b-%Y')} to {end_date.strftime('%d-%b-%Y')}", meta_style)
+        ],
+        [
+            Paragraph(f"<b>Designation:</b> {employee.designation}", meta_style),
+            Paragraph(f"<b>Scheduled Days:</b> {data['scheduled_working_days']} | <b>Present:</b> {data['present_days']}", meta_style)
+        ]
+    ]
+    t_meta = Table(meta_table, colWidths=[270, 270])
+    t_meta.setStyle(TableStyle([
+        ('BACKGROUND', (0,0), (-1,-1), colors.HexColor('#F8FAFC')),
+        ('PADDING', (0,0), (-1,-1), 4),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 4),
+    ]))
+    elements.append(t_meta)
+    elements.append(Spacer(1, 12))
 
-    # Table content
     table_data = [
-        ["Date", "Status", "In Time", "Out Time", "Work Hours", "Work Activities"]
+        ["Date", "Status", "In Time", "Out Time", "Work Hours", "Work Activities & Feedback"]
     ]
 
-    cell_style = ParagraphStyle('Cell', parent=styles['Normal'], fontSize=8, leading=10, textColor=colors.HexColor('#1E293B'))
-
-    for day in data["daily_items"]:
-        act_lines = []
-        for w in day["work_entries"]:
-            txt = f"• {w['description']}"
-            if w.get("details"):
-                txt += f" <i>({w['details']})</i>"
-            act_lines.append(txt)
-        act_cell = "<br/>".join(act_lines) if act_lines else "--"
+    for item in data["daily_items"]:
+        d_str = item["date"].strftime("%d-%b")
+        acts = []
+        for w in item["work_entries"]:
+            act_line = f"• <b>{w['description']}</b>"
+            if w.get('details'):
+                act_line += f": {w['details']}"
+            acts.append(act_line)
+        acts_para = Paragraph("<br/>".join(acts) if acts else "--", cell_style)
 
         table_data.append([
-            day["date"].strftime("%d-%b (%a)"),
-            day["attendance_status"],
-            day["check_in_time"],
-            day["check_out_time"],
-            str(day["work_hours"]) if day["work_hours"] else "--",
-            Paragraph(act_cell, cell_style)
+            item["date"].strftime("%d-%b-%Y"),
+            item["attendance_status"],
+            item["check_in_time"],
+            item["check_out_time"],
+            f"{item['work_hours']} hrs",
+            acts_para
         ])
 
-    table = Table(table_data, colWidths=[65, 80, 55, 55, 60, 230])
-    table.setStyle(TableStyle([
+    main_table = Table(table_data, colWidths=[70, 65, 55, 55, 60, 235])
+    main_table.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#1E293B')),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
         ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
@@ -366,10 +412,10 @@ def generate_pdf_report(db: Session, employee: Profile, start_date: date, end_da
         ('ALIGN', (0, 0), (-2, -1), 'CENTER'),
         ('VALIGN', (0, 0), (-1, -1), 'TOP'),
         ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#CBD5E1')),
-        ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.white, colors.HexColor('#F8FAFC')]),
+        ('PADDING', (0, 0), (-1, -1), 4),
     ]))
+    elements.append(main_table)
 
-    story.append(table)
-    doc.build(story)
-    buffer.seek(0)
-    return buffer
+    doc.build(elements)
+    output.seek(0)
+    return output
