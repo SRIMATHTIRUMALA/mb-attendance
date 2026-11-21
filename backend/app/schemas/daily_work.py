@@ -1,5 +1,6 @@
 from pydantic import BaseModel
-from typing import Optional
+from typing import Optional, Union
+from uuid import UUID
 from datetime import date, datetime, time
 
 class DailyWorkBase(BaseModel):
@@ -20,8 +21,8 @@ class DailyWorkUpdate(BaseModel):
     is_submitted: Optional[bool] = None
 
 class DailyWorkResponse(DailyWorkBase):
-    id: str
-    employee_id: str
+    id: Union[str, UUID]
+    employee_id: Union[str, UUID]
     employee_name: Optional[str] = None
     employee_code: Optional[str] = None
     is_submitted: bool

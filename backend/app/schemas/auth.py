@@ -1,5 +1,6 @@
 from pydantic import BaseModel, EmailStr
-from typing import Optional
+from typing import Optional, Union
+from uuid import UUID
 from datetime import date, datetime
 
 class Token(BaseModel):
@@ -28,7 +29,7 @@ class RegisterRequest(BaseModel):
     joining_date: Optional[date] = None
 
 class UserProfile(BaseModel):
-    id: str
+    id: Union[str, UUID]
     employee_id: str
     full_name: str
     email: str

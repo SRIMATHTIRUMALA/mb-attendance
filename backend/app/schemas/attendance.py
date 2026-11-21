@@ -1,12 +1,13 @@
 from pydantic import BaseModel
-from typing import Optional, List
+from typing import Optional, List, Union
+from uuid import UUID
 from datetime import date, datetime, time
 from decimal import Decimal
 
 class LunchRecordResponse(BaseModel):
-    id: str
-    attendance_id: str
-    employee_id: str
+    id: Union[str, UUID]
+    attendance_id: Union[str, UUID]
+    employee_id: Union[str, UUID]
     work_date: date
     lunch_out_time: datetime
     lunch_in_time: Optional[datetime] = None
@@ -19,8 +20,8 @@ class LunchRecordResponse(BaseModel):
         from_attributes = True
 
 class AttendanceResponse(BaseModel):
-    id: str
-    employee_id: str
+    id: Union[str, UUID]
+    employee_id: Union[str, UUID]
     employee_name: Optional[str] = None
     employee_code: Optional[str] = None
     work_date: date

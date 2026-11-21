@@ -1,5 +1,6 @@
 from pydantic import BaseModel, EmailStr
-from typing import Optional, List
+from typing import Optional, List, Union
+from uuid import UUID
 from datetime import date, datetime, time
 
 class EmployeeBase(BaseModel):
@@ -25,8 +26,8 @@ class EmployeeUpdate(BaseModel):
     weekly_off_day: Optional[int] = None
 
 class ScheduleResponse(BaseModel):
-    id: str
-    employee_id: str
+    id: Union[str, UUID]
+    employee_id: Union[str, UUID]
     weekly_off_day: int
     effective_from: date
     effective_to: Optional[date] = None
@@ -35,8 +36,8 @@ class ScheduleResponse(BaseModel):
         from_attributes = True
 
 class ScheduleOverrideResponse(BaseModel):
-    id: str
-    employee_id: str
+    id: Union[str, UUID]
+    employee_id: Union[str, UUID]
     override_date: date
     is_working_day: bool
     reason: Optional[str] = None
@@ -45,7 +46,7 @@ class ScheduleOverrideResponse(BaseModel):
         from_attributes = True
 
 class EmployeeResponse(BaseModel):
-    id: str
+    id: Union[str, UUID]
     employee_id: str
     full_name: str
     email: str
