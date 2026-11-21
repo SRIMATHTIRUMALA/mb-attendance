@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     LUNCH_START: str = "13:00"
     LUNCH_END: str = "14:00"
 
+    # Testing Mode (User requested open attendance window for testing)
+    TEST_MODE_OPEN_WINDOWS: bool = True
+
     class Config:
         env_file = ("backend/.env", ".env")
         env_file_encoding = "utf-8"

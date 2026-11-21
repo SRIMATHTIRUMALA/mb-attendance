@@ -10,6 +10,7 @@ from app.models.attendance import AttendanceRecord, LunchRecord
 from app.models.request import CorrectionRequest
 from app.models.profile import Profile
 from app.services.schedule_service import get_now_ist, to_ist, check_day_status, IST
+from app.core.config import settings
 
 def process_check_in(
     db: Session,
@@ -50,17 +51,19 @@ def process_check_in(
     work_start = time(9, 0)
     window_close = time(10, 0)
 
-    if time_val < window_open:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Check-in window opens at 8:45 AM IST. Current time is {time_val.strftime('%I:%M %p')}."
-        )
+    # If testing mode is active and this is a live user action (custom_time is None), allow anytime!
+    if not (custom_time is None and settings.TEST_MODE_OPEN_WINDOWS):
+        if time_val < window_open:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Check-in window opens at 8:45 AM IST. Current time is {time_val.strftime('%I:%M %p')}."
+            )
 
-    if time_val > window_close:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Normal check-in window closed at 10:00 AM IST. Please submit a Late Check-In Correction Request."
-        )
+        if time_val > window_close:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Normal check-in window closed at 10:00 AM IST. Please submit a Late Check-In Correction Request."
+            )
 
     # 3. Calculate punctuality
     late_minutes = 0
@@ -136,17 +139,19 @@ def process_check_out(
     window_open = time(18, 0)
     window_close = time(19, 0)
 
-    if time_val < window_open:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Check-out window opens at 6:00 PM IST. Current time is {time_val.strftime('%I:%M %p')}."
-        )
+    # If testing mode is active and this is a live user action (custom_time is None), allow anytime!
+    if not (custom_time is None and settings.TEST_MODE_OPEN_WINDOWS):
+        if time_val < window_open:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Check-out window opens at 6:00 PM IST. Current time is {time_val.strftime('%I:%M %p')}."
+            )
 
-    if time_val > window_close:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Normal check-out window closed at 7:00 PM IST. Please submit a Checkout Correction Request."
-        )
+        if time_val > window_close:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Normal check-out window closed at 7:00 PM IST. Please submit a Checkout Correction Request."
+            )
 
     # Calculate working hours
     check_in_dt = record.check_in_time
@@ -314,6 +319,10 @@ def get_employee_today_status(db: Session, employee: Profile) -> Dict[str, Any]:
     # Check-out window is 18:00 to 19:00
     is_in_checkout_window = (time(18, 0) <= time_val <= time(19, 0))
 
+    if settings.TEST_MODE_OPEN_WINDOWS:
+        is_in_checkin_window = True
+        is_in_checkout_window = True
+
     if not record or not record.check_in_time:
         current_state = "not_checked_in"
         can_check_in = is_in_checkin_window
@@ -355,5 +364,6 @@ def get_employee_today_status(db: Session, employee: Profile) -> Dict[str, Any]:
         "can_lunch_out": can_lunch_out,
         "can_lunch_in": can_lunch_in,
         "server_time_ist": now.strftime("%Y-%m-%d %I:%M:%S %p %Z"),
-        "has_unresolved_correction": has_unresolved_correction
+        "has_unresolved_correction": has_unresolved_correction,
+        "testing_mode": settings.TEST_MODE_OPEN_WINDOWS
     }

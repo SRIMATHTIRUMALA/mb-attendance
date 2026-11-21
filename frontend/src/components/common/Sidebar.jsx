@@ -22,7 +22,6 @@ export const Sidebar = () => {
     { to: '/work', label: 'Daily Work', icon: Clock },
     { to: '/weekly-sheet', label: 'Weekly Sheet (Saturday)', icon: Table },
     { to: '/attendance-history', label: 'Attendance History', icon: Calendar },
-    { to: '/schedule', label: 'Weekly Schedule', icon: Calendar },
     { to: '/requests', label: 'Leave & Corrections', icon: FileText },
   ];
 

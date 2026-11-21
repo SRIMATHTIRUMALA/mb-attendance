@@ -93,8 +93,18 @@ export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrect
         </div>
       )}
 
+      {/* Notice if testing mode is active */}
+      {todayStatus?.testing_mode && (
+        <div className="mt-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2 font-medium">
+          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+          <span>
+            <b>Attendance Window is OPEN for Testing:</b> You can punch Check In and Check Out right now!
+          </span>
+        </div>
+      )}
+
       {/* Notice if after 10:00 AM window and not checked in */}
-      {!isCheckedIn && !canCheckIn && (
+      {!isCheckedIn && !canCheckIn && !todayStatus?.testing_mode && (
         <div className="mt-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
           <Clock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
           <div>

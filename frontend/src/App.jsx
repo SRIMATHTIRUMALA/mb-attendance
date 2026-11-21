@@ -59,7 +59,7 @@ export const App = () => {
             <Route path="work" element={<DailyWork />} />
             <Route path="weekly-sheet" element={<WeeklySheet />} />
             <Route path="attendance-history" element={<AttendanceHistory />} />
-            <Route path="schedule" element={<WeeklySchedule />} />
+            <Route path="schedule" element={<Navigate to="/weekly-sheet" replace />} />
             <Route path="requests" element={<Requests />} />
 
             {/* Admin Views */}

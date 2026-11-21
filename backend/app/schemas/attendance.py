@@ -65,3 +65,5 @@ class TodayStatusResponse(BaseModel):
     can_lunch_out: bool
     can_lunch_in: bool
     server_time_ist: str
+    has_unresolved_correction: Optional[bool] = False
+    testing_mode: Optional[bool] = False
