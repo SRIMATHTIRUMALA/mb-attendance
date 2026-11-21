@@ -6,6 +6,7 @@ import Login from './pages/Login';
 import Register from './pages/Register';
 import EmployeeDashboard from './pages/EmployeeDashboard';
 import DailyWork from './pages/DailyWork';
+import WeeklySheet from './pages/WeeklySheet';
 import AttendanceHistory from './pages/AttendanceHistory';
 import WeeklySchedule from './pages/WeeklySchedule';
 import Requests from './pages/Requests';
@@ -56,6 +57,7 @@ export const App = () => {
             {/* Employee Views */}
             <Route index element={<EmployeeDashboard />} />
             <Route path="work" element={<DailyWork />} />
+            <Route path="weekly-sheet" element={<WeeklySheet />} />
             <Route path="attendance-history" element={<AttendanceHistory />} />
             <Route path="schedule" element={<WeeklySchedule />} />
             <Route path="requests" element={<Requests />} />

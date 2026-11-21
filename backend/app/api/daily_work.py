@@ -188,3 +188,29 @@ def delete_daily_work(
     db.delete(entry)
     db.commit()
     return {"status": "success", "message": "Work entry deleted"}
+
+@router.post("/submit")
+def submit_daily_work_range(
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
+    work_date: Optional[date] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(get_current_user)
+):
+    query = db.query(DailyWorkEntry).filter(
+        DailyWorkEntry.employee_id == current_user.id,
+        DailyWorkEntry.is_submitted == False
+    )
+    if work_date:
+        query = query.filter(DailyWorkEntry.work_date == work_date)
+    elif start_date and end_date:
+        query = query.filter(DailyWorkEntry.work_date.between(start_date, end_date))
+
+    entries = query.all()
+    now_utc = datetime.utcnow()
+    for e in entries:
+        e.is_submitted = True
+        e.submitted_at = now_utc
+    db.commit()
+    return {"status": "success", "submitted_count": len(entries)}
+
