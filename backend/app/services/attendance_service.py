@@ -335,14 +335,12 @@ def get_employee_today_status(db: Session, employee: Profile) -> Dict[str, Any]:
             can_lunch_out = True
             can_check_out = is_in_checkout_window
 
-    has_unresolved_correction = False
-    if record:
-        unresolved = db.query(CorrectionRequest).filter(
-            CorrectionRequest.employee_id == employee.id,
-            CorrectionRequest.target_date == today,
-            CorrectionRequest.status == "pending"
-        ).count()
-        has_unresolved_correction = (unresolved > 0)
+    unresolved = db.query(CorrectionRequest).filter(
+        CorrectionRequest.employee_id == employee.id,
+        CorrectionRequest.target_date == today,
+        CorrectionRequest.status == "pending"
+    ).count()
+    has_unresolved_correction = (unresolved > 0)
 
     return {
         "work_date": today,

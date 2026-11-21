@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { PlusCircle, Save, Clock } from 'lucide-react';
+import { PlusCircle, Clock, CheckCircle2 } from 'lucide-react';
 import { createDailyWork } from '../../services/work';
 
 const TIME_SLOTS = [
@@ -22,6 +22,7 @@ export const WorkEntryForm = ({ onEntryAdded, defaultDate }) => {
   const [endTime, setEndTime] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
 
   const handleSlotSelect = (e) => {
     const val = e.target.value;
@@ -33,6 +34,10 @@ export const WorkEntryForm = ({ onEntryAdded, defaultDate }) => {
     }
   };
 
+  const getLocalDateStr = () => {
+    return new Date().toLocaleDateString('en-CA');
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!description.trim()) {
@@ -42,10 +47,12 @@ export const WorkEntryForm = ({ onEntryAdded, defaultDate }) => {
 
     setLoading(true);
     setError(null);
+    setSuccessMsg(null);
+    const savedDesc = description.trim();
     try {
       await createDailyWork({
-        work_date: defaultDate || new Date().toISOString().split('T')[0],
-        work_description: description.trim(),
+        work_date: defaultDate || getLocalDateStr(),
+        work_description: savedDesc,
         work_details: details.trim() || null,
         start_time: startTime || null,
         end_time: endTime || null,
@@ -57,6 +64,8 @@ export const WorkEntryForm = ({ onEntryAdded, defaultDate }) => {
       setStartTime('');
       setEndTime('');
       setSelectedSlot('');
+      setSuccessMsg(`"${savedDesc}" saved successfully! See your entry in Today's Logged Activities below.`);
+      setTimeout(() => setSuccessMsg(null), 5000);
       onEntryAdded();
     } catch (err) {
       setError(err.response?.data?.detail || 'Failed to save daily work entry.');
@@ -66,15 +75,22 @@ export const WorkEntryForm = ({ onEntryAdded, defaultDate }) => {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 mb-6">
+    <form onSubmit={handleSubmit} className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 mb-6">
       <h3 className="text-base font-bold text-slate-900 mb-4 flex items-center gap-2">
         <PlusCircle className="h-5 w-5 text-amber-600" />
         Log Activity / Work Item
       </h3>
 
       {error && (
-        <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
+        <div className="mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-rose-700 text-xs">
           {error}
+        </div>
+      )}
+
+      {successMsg && (
+        <div className="mb-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 animate-fadeIn">
+          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+          <span>{successMsg}</span>
         </div>
       )}
 
@@ -88,7 +104,7 @@ export const WorkEntryForm = ({ onEntryAdded, defaultDate }) => {
           <select
             value={selectedSlot}
             onChange={handleSlotSelect}
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+            className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
           >
             {TIME_SLOTS.map((s) => (
               <option key={s.label} value={s.label}>
@@ -108,7 +124,7 @@ export const WorkEntryForm = ({ onEntryAdded, defaultDate }) => {
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="e.g. Huddle meet with team, or Called vendors in given district, or Downloaded colleges list..."
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+            className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
           />
         </div>
 
@@ -121,7 +137,7 @@ export const WorkEntryForm = ({ onEntryAdded, defaultDate }) => {
             value={details}
             onChange={(e) => setDetails(e.target.value)}
             placeholder="e.g. Sent messages and did calls to vendors(33) in the district. Did one vendor onboard (Green tech solar services) - vijayawada"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+            className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
           />
         </div>
 
@@ -134,7 +150,7 @@ export const WorkEntryForm = ({ onEntryAdded, defaultDate }) => {
               type="time"
               value={startTime}
               onChange={(e) => setStartTime(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+              className="w-full px-3.5 py-2 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
             />
           </div>
           <div>
@@ -145,7 +161,7 @@ export const WorkEntryForm = ({ onEntryAdded, defaultDate }) => {
               type="time"
               value={endTime}
               onChange={(e) => setEndTime(e.target.value)}
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
+              className="w-full px-3.5 py-2 rounded-2xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500"
             />
           </div>
         </div>
@@ -154,10 +170,9 @@ export const WorkEntryForm = ({ onEntryAdded, defaultDate }) => {
           <button
             type="submit"
             disabled={loading}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow-md shadow-amber-500/20 disabled:opacity-50 transition-all"
+            className="px-6 py-2.5 rounded-2xl bg-solar-500 hover:bg-solar-600 text-white font-bold text-sm shadow-md shadow-amber-500/20 disabled:opacity-50 transition-all cursor-pointer"
           >
-            <Save className="h-4 w-4" />
-            {loading ? 'Saving...' : 'Add Activity'}
+            {loading ? 'Saving Entry...' : 'Save Activity to Daily Sheet'}
           </button>
         </div>
       </div>

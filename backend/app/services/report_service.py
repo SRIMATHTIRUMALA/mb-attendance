@@ -18,7 +18,9 @@ from app.models.profile import Profile
 from app.models.attendance import AttendanceRecord, LunchRecord
 from app.models.daily_work import DailyWorkEntry
 from app.models.request import CorrectionRequest, LeaveRequest
+from app.models.schedule import Holiday, ScheduleOverride, EmployeeSchedule
 from app.services.schedule_service import check_day_status, calculate_working_days, IST
+from sqlalchemy.orm import joinedload
 
 HOURLY_SLOTS = [
     ("9:00 AM -10:00 AM", (9, 0), (10, 0)),
@@ -117,6 +119,60 @@ def get_employee_daily_data(db: Session, employee: Profile, target_date: date) -
     }
 
 def get_employee_range_data(db: Session, employee: Profile, start_date: date, end_date: date) -> Dict[str, Any]:
+    # 1. Bulk prefetch holidays in range
+    holidays = {
+        h.holiday_date: h.name
+        for h in db.query(Holiday).filter(Holiday.holiday_date.between(start_date, end_date)).all()
+    }
+
+    # 2. Bulk prefetch overrides in range
+    overrides = {
+        o.override_date: o
+        for o in db.query(ScheduleOverride).filter(
+            ScheduleOverride.employee_id == employee.id,
+            ScheduleOverride.override_date.between(start_date, end_date)
+        ).all()
+    }
+
+    # 3. Bulk prefetch schedules
+    schedules = db.query(EmployeeSchedule).filter(
+        EmployeeSchedule.employee_id == employee.id,
+        EmployeeSchedule.effective_from <= end_date,
+        or_(EmployeeSchedule.effective_to.is_(None), EmployeeSchedule.effective_to >= start_date)
+    ).order_by(EmployeeSchedule.effective_from.desc()).all()
+
+    def get_off_day_for_date(d: date) -> int:
+        for s in schedules:
+            if s.effective_from <= d and (s.effective_to is None or s.effective_to >= d):
+                return s.weekly_off_day
+        return 6  # Sunday default
+
+    # 4. Bulk prefetch attendance records with lunch records
+    records_list = db.query(AttendanceRecord).options(
+        joinedload(AttendanceRecord.lunch_records)
+    ).filter(
+        AttendanceRecord.employee_id == employee.id,
+        AttendanceRecord.work_date.between(start_date, end_date)
+    ).all()
+    records_by_date = {r.work_date: r for r in records_list}
+
+    # 5. Bulk prefetch daily work entries
+    works_list = db.query(DailyWorkEntry).filter(
+        DailyWorkEntry.employee_id == employee.id,
+        DailyWorkEntry.work_date.between(start_date, end_date)
+    ).order_by(DailyWorkEntry.created_at.asc()).all()
+    works_by_date = {}
+    for w in works_list:
+        works_by_date.setdefault(w.work_date, []).append(w)
+
+    # 6. Bulk prefetch pending corrections
+    corrections_list = db.query(CorrectionRequest).filter(
+        CorrectionRequest.employee_id == employee.id,
+        CorrectionRequest.target_date.between(start_date, end_date),
+        CorrectionRequest.status == "pending"
+    ).all()
+    corrections_by_date = {c.target_date: c for c in corrections_list}
+
     current = start_date
     daily_items = []
     total_hours = Decimal("0.00")
@@ -125,17 +181,95 @@ def get_employee_range_data(db: Session, employee: Profile, start_date: date, en
     weekly_off_days = 0
     leave_days = 0
     has_any_unresolved = False
+    scheduled_working_days = 0
 
     while current <= end_date:
-        item = get_employee_daily_data(db, employee, current)
+        if current in holidays:
+            is_working = False
+            is_off = False
+            is_holiday = True
+            holiday_name = holidays[current]
+        elif current in overrides:
+            ov = overrides[current]
+            is_working = ov.is_working_day
+            is_off = not ov.is_working_day
+            is_holiday = False
+            holiday_name = None
+        else:
+            off_day = get_off_day_for_date(current)
+            is_off = (current.weekday() == off_day)
+            is_working = not is_off
+            is_holiday = False
+            holiday_name = None
+
+        if is_working:
+            scheduled_working_days += 1
+
+        record = records_by_date.get(current)
+        lunch_out_str = "--"
+        lunch_in_str = "--"
+        lunch_late = 0
+        lunch_missing_in = False
+        if record and record.lunch_records:
+            latest_lunch = record.lunch_records[-1]
+            lunch_out_str = format_time_ist(latest_lunch.lunch_out_time)
+            lunch_in_str = format_time_ist(latest_lunch.lunch_in_time)
+            lunch_late = latest_lunch.late_minutes
+            lunch_missing_in = latest_lunch.missing_lunch_in
+
+        work_list = []
+        for w in works_by_date.get(current, []):
+            work_list.append({
+                "id": str(w.id),
+                "description": w.work_description,
+                "details": w.work_details or "",
+                "start_time": w.start_time.strftime("%I:%M %p") if w.start_time else "",
+                "end_time": w.end_time.strftime("%I:%M %p") if w.end_time else "",
+                "raw_start": w.start_time,
+                "raw_end": w.end_time,
+                "is_submitted": w.is_submitted
+            })
+
+        unresolved = corrections_by_date.get(current)
+
+        status_label = "Absent"
+        if is_holiday:
+            status_label = f"Holiday ({holiday_name})"
+        elif is_off:
+            status_label = "WEEK OFF"
+        elif record:
+            status_label = record.status.capitalize()
+
+        item = {
+            "employee_id": str(employee.id),
+            "employee_code": employee.employee_id,
+            "employee_name": employee.full_name,
+            "designation": employee.designation,
+            "date": current,
+            "attendance_status": status_label,
+            "is_weekly_off": is_off,
+            "is_holiday": is_holiday,
+            "check_in_time": format_time_ist(record.check_in_time) if record else "--",
+            "check_out_time": format_time_ist(record.check_out_time) if record else "--",
+            "late_minutes": record.late_minutes if record else 0,
+            "work_hours": record.work_hours if record else Decimal("0.00"),
+            "lunch_out_time": lunch_out_str,
+            "lunch_in_time": lunch_in_str,
+            "lunch_late_minutes": lunch_late,
+            "lunch_missing_in": lunch_missing_in,
+            "work_entries": work_list,
+            "has_unresolved_correction": bool(unresolved),
+            "unresolved_correction_notes": unresolved.reason if unresolved else None
+        }
+
         daily_items.append(item)
-        if "Present" in item["attendance_status"] or "Late" in item["attendance_status"]:
+        if "Present" in status_label or "Late" in status_label:
             present_days += 1
             if item["late_minutes"] > 0:
                 late_days += 1
-        elif item["is_weekly_off"] or "WEEK OFF" in item["attendance_status"]:
+        elif is_off or "WEEK OFF" in status_label:
             weekly_off_days += 1
-        elif "Leave" in item["attendance_status"]:
+        elif "Leave" in status_label:
             leave_days += 1
 
         if item["work_hours"]:
@@ -144,8 +278,6 @@ def get_employee_range_data(db: Session, employee: Profile, start_date: date, en
             has_any_unresolved = True
 
         current += timedelta(days=1)
-
-    scheduled_working_days = calculate_working_days(db, employee.id, start_date, end_date)
 
     return {
         "employee_id": str(employee.id),

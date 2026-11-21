@@ -6,7 +6,7 @@ import { Calendar, Info } from 'lucide-react';
 
 export const DailyWork = () => {
   const [selectedDate, setSelectedDate] = useState(
-    new Date().toISOString().split('T')[0]
+    new Date().toLocaleDateString('en-CA')
   );
   const [entries, setEntries] = useState([]);
   const [loading, setLoading] = useState(true);
