@@ -1,29 +1,13 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getDailyWork, submitWorkRange } from '../services/work';
 import { downloadWeeklyExcel } from '../services/reports';
 import WorkEntryForm from '../components/work/WorkEntryForm';
-import WorkEntryList from '../components/work/WorkEntryList';
-import { Calendar, Info, Download, Table, ArrowRight } from 'lucide-react';
+import { Calendar, Download, Table, ArrowRight } from 'lucide-react';
 
 export const DailyWork = () => {
   const [selectedDate, setSelectedDate] = useState(
     new Date().toLocaleDateString('en-CA')
   );
-  const [entries, setEntries] = useState([]);
-  const [loading, setLoading] = useState(true);
-
-  const loadEntries = async (dateVal) => {
-    setLoading(true);
-    try {
-      const data = await getDailyWork({ work_date: dateVal });
-      setEntries(data);
-    } catch (err) {
-      console.error('Error loading daily work:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const handleDownloadWeekly = async () => {
     try {
@@ -32,14 +16,6 @@ export const DailyWork = () => {
       alert('Failed to download weekly Excel report.');
     }
   };
-
-  const handleSubmitDay = async () => {
-    await submitWorkRange({ work_date: selectedDate });
-  };
-
-  useEffect(() => {
-    loadEntries(selectedDate);
-  }, [selectedDate]);
 
   return (
     <div className="space-y-6">
@@ -104,18 +80,8 @@ export const DailyWork = () => {
       {/* Form to log activity */}
       <WorkEntryForm
         defaultDate={selectedDate}
-        onEntryAdded={() => loadEntries(selectedDate)}
+        onEntryAdded={() => {}}
       />
-
-      {/* Clean Compact List & Bottom Submit Button */}
-      {loading ? (
-        <div className="p-8 text-center text-slate-400 text-xs">Loading activities...</div>
-      ) : (
-        <WorkEntryList
-          entries={entries}
-          onRefresh={() => loadEntries(selectedDate)}
-        />
-      )}
     </div>
   );
 };

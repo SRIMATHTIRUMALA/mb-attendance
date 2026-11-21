@@ -64,7 +64,7 @@ export const WorkEntryForm = ({ onEntryAdded, defaultDate }) => {
       setStartTime('');
       setEndTime('');
       setSelectedSlot('');
-      setSuccessMsg(`"${savedDesc}" saved successfully! See your entry in Today's Logged Activities below.`);
+      setSuccessMsg(`"${savedDesc}" saved successfully to your Weekly Sheet (Saturday)!`);
       setTimeout(() => setSuccessMsg(null), 5000);
       onEntryAdded();
     } catch (err) {
