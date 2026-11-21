@@ -39,6 +39,16 @@ export const AuthProvider = ({ children }) => {
     return userData;
   };
 
+  const register = async (formData) => {
+    const res = await api.post('/auth/register', formData);
+    const { access_token, user: userData } = res.data;
+    localStorage.setItem('mb_token', access_token);
+    localStorage.setItem('mb_user', JSON.stringify(userData));
+    setToken(access_token);
+    setUser(userData);
+    return userData;
+  };
+
   const logout = () => {
     localStorage.removeItem('mb_token');
     localStorage.removeItem('mb_user');
@@ -57,6 +67,7 @@ export const AuthProvider = ({ children }) => {
         isAuthenticated: !!token && !!user,
         isAdmin,
         login,
+        register,
         logout,
       }}
     >

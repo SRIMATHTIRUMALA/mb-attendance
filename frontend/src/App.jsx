@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import AppLayout from './components/layout/AppLayout';
 import Login from './pages/Login';
+import Register from './pages/Register';
 import EmployeeDashboard from './pages/EmployeeDashboard';
 import DailyWork from './pages/DailyWork';
 import AttendanceHistory from './pages/AttendanceHistory';
@@ -41,6 +42,7 @@ export const App = () => {
       <BrowserRouter>
         <Routes>
           <Route path="/login" element={<Login />} />
+          <Route path="/register" element={<Register />} />
 
           {/* Protected Routes inside AppLayout */}
           <Route

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Logo } from '../components/common/Logo';
-import { LogIn, AlertCircle, Shield, User } from 'lucide-react';
+import { LogIn, AlertCircle, Shield, User, UserPlus } from 'lucide-react';
 
 export const Login = () => {
   const [email, setEmail] = useState('');
@@ -34,10 +34,10 @@ export const Login = () => {
   const setDemoCredentials = (role) => {
     if (role === 'admin') {
       setEmail('management@mbsolarhub.com');
-      setPassword('MBSolar@2026');
+      setPassword('admin123');
     } else {
       setEmail('rajesh@mbsolarhub.com');
-      setPassword('MBSolar@2026');
+      setPassword('employee123');
     }
   };
 
@@ -45,7 +45,7 @@ export const Login = () => {
     <div className="min-h-screen bg-slate-900 flex flex-col justify-center items-center p-6 relative overflow-hidden">
       {/* Background Ambient Glow */}
       <div className="absolute -top-40 -left-40 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-solar-600/10 rounded-full blur-3xl pointer-events-none" />
+      <div className="absolute -bottom-40 -right-40 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
 
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-slate-200/80 p-8 sm:p-10 relative z-10">
         <div className="flex flex-col items-center text-center mb-8">
@@ -94,15 +94,28 @@ export const Login = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full mt-2 py-3.5 px-4 rounded-xl bg-gradient-to-r from-solar-500 to-amber-600 hover:from-solar-600 hover:to-amber-700 text-white font-bold text-sm shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
+            className="w-full mt-2 py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-sm shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
           >
             <LogIn className="h-4 w-4" />
             {loading ? 'Signing In...' : 'Sign In to Portal'}
           </button>
         </form>
 
+        {/* Link to Registration */}
+        <div className="mt-5 text-center">
+          <p className="text-xs text-slate-600">
+            New employee at MB Solar Hub?{' '}
+            <Link
+              to="/register"
+              className="text-amber-600 font-bold hover:text-amber-700 transition-colors inline-flex items-center gap-1"
+            >
+              <UserPlus className="h-3 w-3" /> Register here
+            </Link>
+          </p>
+        </div>
+
         {/* Quick Demo Logins */}
-        <div className="mt-8 pt-6 border-t border-slate-100">
+        <div className="mt-6 pt-5 border-t border-slate-100">
           <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400 text-center mb-3">
             Quick Fill Demo Accounts
           </p>
@@ -112,7 +125,7 @@ export const Login = () => {
               onClick={() => setDemoCredentials('admin')}
               className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors"
             >
-              <Shield className="h-3.5 w-3.5 text-solar-600" />
+              <Shield className="h-3.5 w-3.5 text-amber-600" />
               <span>Admin (Sir)</span>
             </button>
             <button

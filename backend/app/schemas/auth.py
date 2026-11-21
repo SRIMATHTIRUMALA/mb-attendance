@@ -17,6 +17,16 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str
 
+class RegisterRequest(BaseModel):
+    full_name: str
+    email: EmailStr
+    password: str
+    employee_id: Optional[str] = None
+    designation: str = "Business Analyst"
+    phone: Optional[str] = None
+    weekly_off_day: int = 6  # 0=Monday, 6=Sunday
+    joining_date: Optional[date] = None
+
 class UserProfile(BaseModel):
     id: str
     employee_id: str

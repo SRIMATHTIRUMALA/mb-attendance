@@ -1,12 +1,13 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from datetime import datetime, date
+import uuid
 
 from app.db.database import get_db
 from app.core.security import create_access_token, get_current_user
 from app.models.profile import Profile, Role
 from app.models.schedule import EmployeeSchedule
-from app.schemas.auth import LoginRequest, Token, UserProfile
+from app.schemas.auth import LoginRequest, RegisterRequest, Token, UserProfile
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -47,7 +48,6 @@ def login(creds: LoginRequest, db: Session = Depends(get_db)):
     # Look up user by email
     user = db.query(Profile).filter(Profile.email == creds.email.lower()).first()
     if not user:
-        # Check if login email matches demo admin or employee fallback
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid email or password"
@@ -61,7 +61,7 @@ def login(creds: LoginRequest, db: Session = Depends(get_db)):
 
     # Generate JWT
     token_data = {
-        "sub": user.id,
+        "sub": str(user.id),
         "email": user.email,
         "role": user.role,
         "name": user.full_name
@@ -72,6 +72,78 @@ def login(creds: LoginRequest, db: Session = Depends(get_db)):
         "access_token": access_token,
         "token_type": "bearer",
         "user": user
+    }
+
+@router.post("/register", response_model=Token, status_code=status.HTTP_201_CREATED)
+def register(data: RegisterRequest, db: Session = Depends(get_db)):
+    # 1. Check if email already registered
+    existing_email = db.query(Profile).filter(Profile.email == data.email.lower()).first()
+    if existing_email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="An employee account with this email address already exists."
+        )
+
+    # 2. Determine Employee ID
+    emp_id = data.employee_id
+    if emp_id:
+        existing_emp_id = db.query(Profile).filter(Profile.employee_id == emp_id.strip()).first()
+        if existing_emp_id:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Employee ID '{emp_id}' is already assigned. Please choose another."
+            )
+    else:
+        # Auto-generate next employee ID: e.g. MB-003, MB-004...
+        total = db.query(Profile).count()
+        emp_id = f"MB-{str(total + 1).zfill(3)}"
+        # Check collision loop
+        counter = total + 1
+        while db.query(Profile).filter(Profile.employee_id == emp_id).first():
+            counter += 1
+            emp_id = f"MB-{str(counter).zfill(3)}"
+
+    # 3. Create Profile
+    joining = data.joining_date or date.today()
+    new_profile = Profile(
+        id=uuid.uuid4(),
+        employee_id=emp_id.strip(),
+        full_name=data.full_name.strip(),
+        email=data.email.lower().strip(),
+        designation=data.designation.strip() if data.designation else "Business Analyst",
+        role="employee",
+        joining_date=joining,
+        is_active=True,
+        phone=data.phone.strip() if data.phone else None
+    )
+    db.add(new_profile)
+    db.flush()
+
+    # 4. Create Employee Schedule (Flexible Weekly Off)
+    off_day = data.weekly_off_day if 0 <= data.weekly_off_day <= 6 else 6
+    schedule = EmployeeSchedule(
+        id=uuid.uuid4(),
+        employee_id=new_profile.id,
+        weekly_off_day=off_day,
+        effective_from=joining
+    )
+    db.add(schedule)
+    db.commit()
+    db.refresh(new_profile)
+
+    # 5. Generate JWT Access Token for immediate login
+    token_data = {
+        "sub": str(new_profile.id),
+        "email": new_profile.email,
+        "role": new_profile.role,
+        "name": new_profile.full_name
+    }
+    access_token = create_access_token(data=token_data)
+
+    return {
+        "access_token": access_token,
+        "token_type": "bearer",
+        "user": new_profile
     }
 
 @router.get("/me", response_model=UserProfile)
