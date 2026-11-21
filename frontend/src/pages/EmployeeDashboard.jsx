@@ -1,9 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { getTodayStatus } from '../services/attendance';
 import { getWeeklyReport, downloadWeeklyExcel } from '../services/reports';
-import { getDailyWork } from '../services/work';
 import AttendancePunchWidget from '../components/attendance/AttendancePunchWidget';
 import LunchPunchWidget from '../components/attendance/LunchPunchWidget';
 import StatCard from '../components/common/StatCard';
@@ -16,15 +14,12 @@ import {
   Download,
   AlertCircle,
   CheckCircle2,
-  PlusCircle,
-  ExternalLink
 } from 'lucide-react';
 
 export const EmployeeDashboard = () => {
   const { user } = useAuth();
   const [todayStatus, setTodayStatus] = useState(null);
   const [weeklyData, setWeeklyData] = useState(null);
-  const [todayWorkEntries, setTodayWorkEntries] = useState([]);
   const [loading, setLoading] = useState(true);
   const [weeklyLoading, setWeeklyLoading] = useState(true);
   const [isCorrectionOpen, setIsCorrectionOpen] = useState(false);
@@ -46,15 +41,6 @@ export const EmployeeDashboard = () => {
     } finally {
       // Unblock the dashboard view immediately so user sees their punch widgets right away!
       setLoading(false);
-    }
-
-    // Load today's saved work entries so employee sees "hudlle meet" etc. right on the dashboard
-    try {
-      const todayDate = getLocalDateStr();
-      const works = await getDailyWork({ work_date: todayDate });
-      setTodayWorkEntries(works || []);
-    } catch (err) {
-      console.error('Error fetching today work entries:', err);
     }
   };
 
@@ -195,79 +181,6 @@ export const EmployeeDashboard = () => {
           onRefresh={loadTodayData}
           onRequestCorrection={() => setIsCorrectionOpen(true)}
         />
-      </div>
-
-      {/* Today's Saved Work & Activity Log Widget */}
-      <div className="bg-white rounded-3xl border border-slate-200/90 shadow-sm p-6 sm:p-7">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-slate-100 gap-3">
-          <div>
-            <h2 className="text-base font-bold text-slate-900 flex items-center gap-2">
-              <Briefcase className="h-5 w-5 text-amber-600" />
-              Today's Saved Work & Activities
-            </h2>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Activities logged into your MB Solar Hub Daily Activity Sheet for {todayStatus?.work_date || 'today'}
-            </p>
-          </div>
-          <Link
-            to="/work"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-solar-500 hover:bg-solar-600 text-white font-bold text-xs shadow-md shadow-amber-500/20 transition-all shrink-0"
-          >
-            <PlusCircle className="h-4 w-4" />
-            <span>Open Daily Sheet & Add Work</span>
-          </Link>
-        </div>
-
-        {todayWorkEntries.length === 0 ? (
-          <div className="py-8 text-center text-slate-400">
-            <p className="text-sm font-medium text-slate-600">No work activities recorded for today yet.</p>
-            <p className="text-xs text-slate-400 mt-1">
-              Click <b className="text-slate-600">Open Daily Sheet & Add Work</b> above to log your morning huddle, vendor calls, or meetings.
-            </p>
-          </div>
-        ) : (
-          <div className="mt-4 space-y-3">
-            {todayWorkEntries.map((w) => (
-              <div
-                key={w.id}
-                className="p-4 rounded-2xl border border-slate-100 bg-slate-50/70 hover:bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors"
-              >
-                <div className="flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-bold text-slate-900">{w.work_description}</p>
-                    {w.is_submitted ? (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800">
-                        Submitted to Management
-                      </span>
-                    ) : (
-                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800">
-                        Saved in Daily Sheet (Draft)
-                      </span>
-                    )}
-                  </div>
-                  {w.work_details && (
-                    <p className="text-xs text-slate-600 mt-1.5 whitespace-pre-line bg-white/90 p-2.5 rounded-xl border border-slate-200/60">
-                      {w.work_details}
-                    </p>
-                  )}
-                  {(w.start_time || w.end_time) && (
-                    <div className="flex items-center gap-1.5 text-[11px] font-semibold text-slate-500 mt-2">
-                      <Clock className="h-3.5 w-3.5 text-amber-600" />
-                      <span>Time Slot: {w.start_time || '--'} to {w.end_time || '--'}</span>
-                    </div>
-                  )}
-                </div>
-                <Link
-                  to="/work"
-                  className="inline-flex items-center gap-1 text-xs font-bold text-solar-600 hover:text-solar-700 shrink-0 self-start sm:self-center"
-                >
-                  <span>Edit in Sheet</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Link>
-              </div>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Correction Request Modal */}
