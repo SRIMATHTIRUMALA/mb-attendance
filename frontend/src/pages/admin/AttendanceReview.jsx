@@ -121,6 +121,7 @@ export const AttendanceReview = () => {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100">
               <tr>
+                <th className="px-4 py-3">Employee</th>
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Check In</th>
@@ -130,9 +131,13 @@ export const AttendanceReview = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {attendance.slice(0, 15).map((a) => (
+              {attendance.slice(0, 25).map((a) => (
                 <tr key={a.id}>
-                  <td className="px-4 py-3 font-semibold text-slate-900">{formatDate(a.work_date)}</td>
+                  <td className="px-4 py-3">
+                    <div className="font-bold text-slate-900">{a.employee_name || 'Staff Member'}</div>
+                    <div className="text-[10px] text-slate-400 font-mono">{a.employee_code || ''}</div>
+                  </td>
+                  <td className="px-4 py-3 font-semibold text-slate-700">{formatDate(a.work_date)}</td>
                   <td className="px-4 py-3">
                     <StatusBadge status={a.status} />
                   </td>

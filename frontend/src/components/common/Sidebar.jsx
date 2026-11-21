@@ -8,7 +8,6 @@ import {
   Calendar,
   FileText,
   Users,
-  Settings,
   ShieldCheck,
   ClipboardList,
   Table
@@ -30,7 +29,7 @@ export const Sidebar = () => {
     { to: '/admin/employees', label: 'Employee Management', icon: Users },
     { to: '/admin/attendance', label: 'Attendance Review', icon: Clock },
     { to: '/admin/reports', label: 'Work & Activity Reports', icon: ClipboardList },
-    { to: '/admin/settings', label: 'System Settings', icon: Settings },
+    { to: '/admin/weekly-sheets', label: 'Employee Weekly Sheets', icon: Table },
   ];
 
   const linkClass = ({ isActive }) =>
@@ -50,7 +49,7 @@ export const Sidebar = () => {
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-6">
-        {isAdmin && (
+        {isAdmin ? (
           <div>
             <p className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-solar-700">
               Management (Sir)
@@ -67,24 +66,24 @@ export const Sidebar = () => {
               })}
             </nav>
           </div>
+        ) : (
+          <div>
+            <p className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              Employee Portal
+            </p>
+            <nav className="space-y-1">
+              {employeeLinks.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink key={item.to} to={item.to} end={item.to === '/'} className={linkClass}>
+                    <Icon className="h-4 w-4" />
+                    <span>{item.label}</span>
+                  </NavLink>
+                );
+              })}
+            </nav>
+          </div>
         )}
-
-        <div>
-          <p className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
-            {isAdmin ? 'Employee Operations View' : 'Employee Portal'}
-          </p>
-          <nav className="space-y-1">
-            {employeeLinks.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink key={item.to} to={item.to} end={item.to === '/'} className={linkClass}>
-                  <Icon className="h-4 w-4" />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
-          </nav>
-        </div>
       </div>
 
       <div className="p-4 border-t border-slate-100 bg-slate-50/50">

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { getWeeklyReport, downloadWeeklyExcel } from '../services/reports';
+import { getEmployees } from '../services/employees';
 import { createDailyWork, updateDailyWork, deleteDailyWork, submitWorkRange } from '../services/work';
 import Modal from '../components/common/Modal';
 import {
@@ -14,7 +15,8 @@ import {
   Clock,
   ChevronLeft,
   ChevronRight,
-  Info
+  Info,
+  Users
 } from 'lucide-react';
 
 const HOURLY_COLUMNS = [
@@ -30,11 +32,15 @@ const HOURLY_COLUMNS = [
 ];
 
 export const WeeklySheet = () => {
-  const { user } = useAuth();
+  const { user, isAdmin } = useAuth();
   const [weeklyData, setWeeklyData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [submittingWeek, setSubmittingWeek] = useState(false);
   const [weekSubmittedMsg, setWeekSubmittedMsg] = useState(null);
+
+  // Admin employee selection
+  const [employees, setEmployees] = useState([]);
+  const [selectedEmpId, setSelectedEmpId] = useState('');
 
   // Quick Slot Add/Edit Modal
   const [activeSlotModal, setActiveSlotModal] = useState(null); // { date, slot, entry }
@@ -44,6 +50,24 @@ export const WeeklySheet = () => {
 
   // Week offset (0 = current week, -1 = last week, +1 = next week)
   const [weekOffset, setWeekOffset] = useState(0);
+
+  // Fetch employees list if admin
+  useEffect(() => {
+    if (isAdmin) {
+      getEmployees().then((data) => {
+        // Exclude admin itself if desired or show staff
+        const staff = data.filter((e) => e.role !== 'admin');
+        setEmployees(staff.length > 0 ? staff : data);
+        if (staff.length > 0) {
+          setSelectedEmpId(staff[0].id);
+        } else if (data.length > 0) {
+          setSelectedEmpId(data[0].id);
+        }
+      }).catch((err) => {
+        console.error('Error fetching employees for weekly sheet:', err);
+      });
+    }
+  }, [isAdmin]);
 
   const getWeekRange = (offset = 0) => {
     const now = new Date();
@@ -61,10 +85,17 @@ export const WeeklySheet = () => {
   };
 
   const loadWeekData = async () => {
+    // If admin and hasn't loaded selectedEmpId yet, wait for it
+    if (isAdmin && !selectedEmpId && employees.length > 0) return;
+
     setLoading(true);
     try {
       const { startDate, endDate } = getWeekRange(weekOffset);
-      const data = await getWeeklyReport({ start_date: startDate, end_date: endDate });
+      const params = { start_date: startDate, end_date: endDate };
+      if (isAdmin && selectedEmpId) {
+        params.employee_id = selectedEmpId;
+      }
+      const data = await getWeeklyReport(params);
       setWeeklyData(data);
     } catch (err) {
       console.error('Error loading weekly sheet:', err);
@@ -75,12 +106,16 @@ export const WeeklySheet = () => {
 
   useEffect(() => {
     loadWeekData();
-  }, [weekOffset]);
+  }, [weekOffset, selectedEmpId]);
 
   const handleDownloadExcel = async () => {
     try {
       const { startDate, endDate } = getWeekRange(weekOffset);
-      await downloadWeeklyExcel({ start_date: startDate, end_date: endDate });
+      const params = { start_date: startDate, end_date: endDate };
+      if (isAdmin && selectedEmpId) {
+        params.employee_id = selectedEmpId;
+      }
+      await downloadWeeklyExcel(params);
     } catch (err) {
       alert('Failed to download weekly Excel sheet.');
     }
@@ -177,9 +212,13 @@ export const WeeklySheet = () => {
       {/* Top Header & Navigation */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-black text-slate-900">Weekly Activity Sheet (Saturday Submission)</h1>
+          <h1 className="text-xl font-black text-slate-900">
+            {isAdmin ? 'Employee Weekly Sheets (Saturday Review)' : 'Weekly Activity Sheet (Saturday Submission)'}
+          </h1>
           <p className="text-xs text-slate-500 mt-1">
-            Exact Google Sheet view. All daily tasks appear automatically in their hourly slots.
+            {isAdmin
+              ? 'Review employee Google Sheet format weekly submissions and export WhatsApp-ready Excel files.'
+              : 'Exact Google Sheet view. All daily tasks appear automatically in their hourly slots.'}
           </p>
         </div>
 
@@ -188,7 +227,7 @@ export const WeeklySheet = () => {
           <div className="flex items-center bg-white rounded-2xl border border-slate-200 p-1 shadow-sm">
             <button
               onClick={() => setWeekOffset(weekOffset - 1)}
-              className="p-1.5 hover:bg-slate-100 rounded-xl text-slate-600 transition-colors"
+              className="p-1.5 hover:bg-slate-100 rounded-xl text-slate-600 transition-colors cursor-pointer"
               title="Previous Week"
             >
               <ChevronLeft className="h-4 w-4" />
@@ -198,7 +237,7 @@ export const WeeklySheet = () => {
             </span>
             <button
               onClick={() => setWeekOffset(weekOffset + 1)}
-              className="p-1.5 hover:bg-slate-100 rounded-xl text-slate-600 transition-colors"
+              className="p-1.5 hover:bg-slate-100 rounded-xl text-slate-600 transition-colors cursor-pointer"
               title="Next Week"
             >
               <ChevronRight className="h-4 w-4" />
@@ -216,13 +255,43 @@ export const WeeklySheet = () => {
         </div>
       </div>
 
+      {/* Admin Employee Selector Bar */}
+      {isAdmin && (
+        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-slate-600">
+              <Users className="h-4 w-4 text-solar-600" />
+              <span>Select Employee to Review:</span>
+            </div>
+            <select
+              value={selectedEmpId}
+              onChange={(e) => setSelectedEmpId(e.target.value)}
+              className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+            >
+              {employees.map((emp) => (
+                <option key={emp.id} value={emp.id}>
+                  {emp.full_name} ({emp.employee_id} — {emp.designation})
+                </option>
+              ))}
+            </select>
+          </div>
+          <span className="text-xs font-semibold text-slate-400">
+            Official MB Solar Hub Google Sheet Format
+          </span>
+        </div>
+      )}
+
       {/* Info notice */}
       <div className="p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs text-amber-900 flex items-start gap-2.5">
         <Info className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
         <div>
-          <p className="font-bold">How the Saturday Weekly Submission Works:</p>
+          <p className="font-bold">
+            {isAdmin ? 'Management Weekly Review Mode:' : 'How the Saturday Weekly Submission Works:'}
+          </p>
           <p className="mt-0.5 text-amber-800">
-            All tasks you save in <b>Daily Work</b> automatically appear in the slots below. On Saturday, review the full grid, click <b>Submit Full Week to Management</b> below, or download the official WhatsApp Excel sheet to forward to Sir!
+            {isAdmin
+              ? `Reviewing ${weeklyData?.employee_name || 'selected employee'}'s full Monday-Saturday hourly log. You can review all tasks and download the official WhatsApp Excel report to share with Sir.`
+              : 'All tasks you save in Daily Work automatically appear in the slots below. On Saturday, review the full grid, click Submit Full Week to Management below, or download the official WhatsApp Excel sheet to forward to Sir!'}
           </p>
         </div>
       </div>
@@ -233,9 +302,9 @@ export const WeeklySheet = () => {
           MB Solar Hub (India's #1 Solar Aggregator Platform) — Daily Activity Sheet
         </div>
         <div className="mt-2 pt-2 border-t border-amber-500/30 flex flex-wrap justify-between items-center text-xs font-bold px-2">
-          <span>Employee Name: <span className="font-black text-slate-950">{user?.full_name}</span></span>
-          <span>Designation: <span className="font-black text-slate-950">{user?.designation}</span></span>
-          <span>ID: <span className="font-black text-slate-950">{user?.employee_id}</span></span>
+          <span>Employee Name: <span className="font-black text-slate-950">{weeklyData?.employee_name || user?.full_name}</span></span>
+          <span>Designation: <span className="font-black text-slate-950">{weeklyData?.designation || user?.designation}</span></span>
+          <span>ID: <span className="font-black text-slate-950">{weeklyData?.employee_code || user?.employee_id}</span></span>
           <span>Week: <span className="font-black text-slate-950">{startDate} to {endDate}</span></span>
         </div>
       </div>
@@ -382,8 +451,21 @@ export const WeeklySheet = () => {
               <span>Download WhatsApp Excel</span>
             </button>
 
-            {/* Submit Full Week to Management */}
-            {hasUnsubmittedInWeek ? (
+            {/* Submit Full Week to Management / Review Status */}
+            {isAdmin ? (
+              <span className={`flex items-center gap-2 px-5 py-3 text-xs font-bold rounded-2xl border ${
+                hasUnsubmittedInWeek
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              }`}>
+                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+                <span>
+                  {hasUnsubmittedInWeek
+                    ? 'Status: Work In Progress / Draft (Not submitted by employee yet)'
+                    : "Status: Submitted to Management (Ready for Sir's Review)"}
+                </span>
+              </span>
+            ) : hasUnsubmittedInWeek ? (
               <button
                 onClick={handleSubmitEntireWeek}
                 disabled={submittingWeek}

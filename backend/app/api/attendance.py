@@ -78,4 +78,8 @@ def get_attendance_history(
         query = query.filter(AttendanceRecord.work_date <= end_date)
 
     records = query.order_by(AttendanceRecord.work_date.desc()).all()
+    for r in records:
+        if r.employee:
+            r.employee_name = r.employee.full_name
+            r.employee_code = r.employee.employee_id
     return records

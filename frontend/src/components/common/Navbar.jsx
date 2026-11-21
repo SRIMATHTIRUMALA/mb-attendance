@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../../contexts/AuthContext';
 import { Logo } from './Logo';
 import { LogOut, Clock, UserCheck } from 'lucide-react';
@@ -27,7 +28,9 @@ export const Navbar = () => {
 
   return (
     <header className="h-16 bg-white border-b border-slate-200/80 px-6 flex items-center justify-between sticky top-0 z-30">
-      <Logo size="default" />
+      <Link to={isAdmin ? "/admin" : "/"} className="flex items-center hover:opacity-90 transition-opacity">
+        <Logo size="default" />
+      </Link>
 
       <div className="flex items-center gap-6">
         {/* Live IST Clock */}

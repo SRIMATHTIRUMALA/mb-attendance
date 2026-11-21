@@ -17,7 +17,6 @@ import Employees from './pages/admin/Employees';
 import EmployeeDetails from './pages/admin/EmployeeDetails';
 import AttendanceReview from './pages/admin/AttendanceReview';
 import WorkReports from './pages/admin/WorkReports';
-import Settings from './pages/admin/Settings';
 
 const ProtectedRoute = ({ children, requireAdmin = false }) => {
   const { isAuthenticated, isAdmin, loading } = useAuth();
@@ -37,6 +36,16 @@ const ProtectedRoute = ({ children, requireAdmin = false }) => {
   return children;
 };
 
+const RootRedirect = () => {
+  const { isAdmin } = useAuth();
+  return isAdmin ? <Navigate to="/admin" replace /> : <EmployeeDashboard />;
+};
+
+const EmployeeOnlyRoute = ({ children }) => {
+  const { isAdmin } = useAuth();
+  return isAdmin ? <Navigate to="/admin" replace /> : children;
+};
+
 export const App = () => {
   return (
     <AuthProvider>
@@ -54,15 +63,17 @@ export const App = () => {
               </ProtectedRoute>
             }
           >
-            {/* Employee Views */}
-            <Route index element={<EmployeeDashboard />} />
-            <Route path="work" element={<DailyWork />} />
-            <Route path="weekly-sheet" element={<WeeklySheet />} />
-            <Route path="attendance-history" element={<AttendanceHistory />} />
-            <Route path="schedule" element={<Navigate to="/weekly-sheet" replace />} />
-            <Route path="requests" element={<Requests />} />
+            {/* Root / Dashboard */}
+            <Route index element={<RootRedirect />} />
 
-            {/* Admin Views */}
+            {/* Employee Views (Admin redirected to /admin) */}
+            <Route path="work" element={<EmployeeOnlyRoute><DailyWork /></EmployeeOnlyRoute>} />
+            <Route path="weekly-sheet" element={<EmployeeOnlyRoute><WeeklySheet /></EmployeeOnlyRoute>} />
+            <Route path="attendance-history" element={<EmployeeOnlyRoute><AttendanceHistory /></EmployeeOnlyRoute>} />
+            <Route path="schedule" element={<Navigate to="/weekly-sheet" replace />} />
+            <Route path="requests" element={<EmployeeOnlyRoute><Requests /></EmployeeOnlyRoute>} />
+
+            {/* Admin (Sir) Views */}
             <Route
               path="admin"
               element={
@@ -104,13 +115,14 @@ export const App = () => {
               }
             />
             <Route
-              path="admin/settings"
+              path="admin/weekly-sheets"
               element={
                 <ProtectedRoute requireAdmin={true}>
-                  <Settings />
+                  <WeeklySheet />
                 </ProtectedRoute>
               }
             />
+            <Route path="admin/settings" element={<Navigate to="/admin" replace />} />
           </Route>
 
           <Route path="*" element={<Navigate to="/" replace />} />
