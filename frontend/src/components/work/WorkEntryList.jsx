@@ -1,12 +1,11 @@
 import React, { useState } from 'react';
-import { Trash2, Edit3, Send, CheckCircle2, Clock, Check } from 'lucide-react';
+import { Trash2, Edit3, Clock } from 'lucide-react';
 import { updateDailyWork, deleteDailyWork } from '../../services/work';
 
-export const WorkEntryList = ({ entries, onRefresh, onSubmitDay }) => {
+export const WorkEntryList = ({ entries, onRefresh }) => {
   const [editingId, setEditingId] = useState(null);
   const [editDesc, setEditDesc] = useState('');
   const [editDetails, setEditDetails] = useState('');
-  const [submitting, setSubmitting] = useState(false);
 
   const startEdit = (entry) => {
     setEditingId(entry.id);
@@ -38,26 +37,6 @@ export const WorkEntryList = ({ entries, onRefresh, onSubmitDay }) => {
     }
   };
 
-  const handleSubmitAll = async () => {
-    setSubmitting(true);
-    try {
-      if (onSubmitDay) {
-        await onSubmitDay();
-      } else {
-        for (const entry of entries) {
-          if (!entry.is_submitted) {
-            await updateDailyWork(entry.id, { is_submitted: true });
-          }
-        }
-      }
-      onRefresh();
-    } catch (err) {
-      alert('Failed to submit daily work');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
   if (!entries || entries.length === 0) {
     return (
       <div className="bg-white rounded-3xl border border-slate-200/80 p-8 text-center text-slate-400">
@@ -69,8 +48,6 @@ export const WorkEntryList = ({ entries, onRefresh, onSubmitDay }) => {
     );
   }
 
-  const allSubmitted = entries.every((e) => e.is_submitted);
-
   return (
     <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
       {/* Table Header */}
@@ -81,26 +58,15 @@ export const WorkEntryList = ({ entries, onRefresh, onSubmitDay }) => {
             {entries.length} {entries.length === 1 ? 'slot' : 'slots'} recorded for this date
           </p>
         </div>
-        {allSubmitted ? (
-          <span className="flex items-center gap-1.5 px-3 py-1 bg-emerald-50 text-emerald-800 text-xs font-bold rounded-full border border-emerald-200">
-            <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
-            Submitted for Management Review
-          </span>
-        ) : (
-          <span className="text-xs text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200 font-bold">
-            Draft (Submit below when all daily tasks are added)
-          </span>
-        )}
       </div>
 
-      {/* Compact Table View */}
+      {/* Clean Compact Table View */}
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs border-collapse">
           <thead>
             <tr className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider text-[11px] border-b border-slate-200">
-              <th className="px-5 py-3 w-40">Time Slot</th>
+              <th className="px-5 py-3 w-44">Time Slot</th>
               <th className="px-5 py-3">Task Description & Details</th>
-              <th className="px-4 py-3 w-28 text-center">Status</th>
               <th className="px-4 py-3 w-24 text-center">Actions</th>
             </tr>
           </thead>
@@ -165,19 +131,6 @@ export const WorkEntryList = ({ entries, onRefresh, onSubmitDay }) => {
                   )}
                 </td>
 
-                {/* Status Column */}
-                <td className="px-4 py-3.5 align-top text-center whitespace-nowrap">
-                  {entry.is_submitted ? (
-                    <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">
-                      Submitted
-                    </span>
-                  ) : (
-                    <span className="px-2.5 py-1 bg-amber-100 text-amber-800 rounded-full text-[10px] font-bold">
-                      Draft
-                    </span>
-                  )}
-                </td>
-
                 {/* Actions Column */}
                 <td className="px-4 py-3.5 align-top text-center whitespace-nowrap">
                   {editingId !== entry.id && (
@@ -203,29 +156,6 @@ export const WorkEntryList = ({ entries, onRefresh, onSubmitDay }) => {
             ))}
           </tbody>
         </table>
-      </div>
-
-      {/* BOTTOM SUBMISSION BAR (After all tasks are created) */}
-      <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
-        <p className="text-xs text-slate-500 font-medium">
-          Once you have finished adding all your tasks for today, click <b>Submit Day's Activities</b> to submit.
-        </p>
-
-        {!allSubmitted ? (
-          <button
-            onClick={handleSubmitAll}
-            disabled={submitting}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/25 disabled:opacity-50 transition-all cursor-pointer"
-          >
-            <Send className="h-3.5 w-3.5" />
-            <span>{submitting ? 'Submitting...' : "Submit Day's Activities"}</span>
-          </button>
-        ) : (
-          <span className="flex items-center gap-1.5 px-4 py-2 bg-emerald-100 text-emerald-800 text-xs font-bold rounded-2xl">
-            <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-            <span>Day's Activities Submitted to Management</span>
-          </span>
-        )}
       </div>
     </div>
   );

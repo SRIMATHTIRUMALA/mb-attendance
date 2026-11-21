@@ -114,7 +114,6 @@ export const DailyWork = () => {
         <WorkEntryList
           entries={entries}
           onRefresh={() => loadEntries(selectedDate)}
-          onSubmitDay={handleSubmitDay}
         />
       )}
     </div>
