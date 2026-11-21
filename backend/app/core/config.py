@@ -15,8 +15,8 @@ class Settings(BaseSettings):
     DATABASE_URL: str = "sqlite:///./mb_solar_hub.db"
 
     # Supabase Auth
-    SUPABASE_URL: str = "https://hpfqqbuaozdgpsdvylrh.supabase.co"
-    SUPABASE_ANON_KEY: str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhwZnFxYnVhb3pkZ3BzZHZ5bHJoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxNTUxMDgsImV4cCI6MjExMDczMTEwOH0.v_cCbwsaA4hrhx1iJGYXg1o0tY62H-AIgKqzaeHxgqU"
+    SUPABASE_URL: str = "https://lwqgnemctfxvwhitdvqy.supabase.co"
+    SUPABASE_ANON_KEY: str = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imx3cWduZW1jdGZ4dndoaXRkdnF5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTUxOTA0NDMsImV4cCI6MjExMDc2NjQ0M30.ATsIHtDAz40q-q_IadH7zdxZ5IJVvONdFIVQ89vy1xQ"
     SUPABASE_SERVICE_ROLE_KEY: Optional[str] = None
     SUPABASE_JWT_SECRET: str = "mb-solar-hub-attendance-jwt-secret-key-32chars"
 
@@ -43,7 +43,7 @@ class Settings(BaseSettings):
     LUNCH_END: str = "14:00"
 
     class Config:
-        env_file = ".env"
+        env_file = ("backend/.env", ".env")
         env_file_encoding = "utf-8"
         extra = "ignore"
 
