@@ -62,14 +62,19 @@ export const AdminDashboard = () => {
       {/* Header Banner */}
       <div className="bg-gradient-to-r from-slate-950 via-slate-900 to-amber-950 rounded-3xl p-6 sm:p-8 text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-4 shadow-xl">
         <div>
-          <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-solar-500 text-white shadow-md shadow-amber-500/20">
-            Management Control Center
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-solar-500 text-white shadow-md shadow-amber-500/20">
+              Management Control Center
+            </span>
+            <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-white/10 text-slate-300 border border-white/10">
+              Total Staff: {summary?.total_employees || 0} Active
+            </span>
+          </div>
           <h1 className="text-2xl font-black mt-2">
             MB Solar Hub — Operations & Attendance Overview
           </h1>
           <p className="text-xs text-slate-300 mt-1">
-            Real-time office presence, flexible weekly offs, and employee daily work activities.
+            Real-time office presence, late arrivals tracking, and Saturday weekly activity sheets.
           </p>
         </div>
 
@@ -77,7 +82,7 @@ export const AdminDashboard = () => {
           <button
             onClick={() => handleSendDigest('daily')}
             disabled={triggering}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-solar-500 hover:bg-solar-600 text-white font-bold text-xs shadow-md shadow-amber-500/20 disabled:opacity-50 transition-all"
+            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-solar-500 hover:bg-solar-600 text-white font-bold text-xs shadow-md shadow-amber-500/20 disabled:opacity-50 transition-all cursor-pointer"
           >
             <Send className="h-3.5 w-3.5" />
             <span>{triggering ? 'Sending...' : 'Send Daily Report to Sir'}</span>
@@ -92,75 +97,33 @@ export const AdminDashboard = () => {
         </div>
       )}
 
-      {/* 10 Operational Stat Cards */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        <StatCard
-          title="Total Staff"
-          value={summary?.total_employees || 0}
-          subtitle="Active employees"
-          icon={Users}
-          color="slate"
-        />
+      {/* 4 Essential Operational Stat Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title="Present Today"
           value={summary?.present_count || 0}
-          subtitle="Checked in"
+          subtitle="Checked in to office"
           icon={CheckCircle2}
           color="emerald"
         />
         <StatCard
           title="Late Arrivals"
           value={summary?.late_count || 0}
-          subtitle="After 9:00 AM"
+          subtitle="Arrived after 9:00 AM IST"
           icon={Clock}
           color="amber"
         />
         <StatCard
-          title="Weekly Offs"
-          value={summary?.weekly_off_count || 0}
-          subtitle="Scheduled off today"
+          title="Off / Absent"
+          value={(summary?.weekly_off_count || 0) + (summary?.absent_count || 0)}
+          subtitle={`${summary?.weekly_off_count || 0} Weekly Off • ${summary?.absent_count || 0} Absent`}
           icon={Calendar}
           color="sky"
         />
         <StatCard
-          title="Approved Leaves"
-          value={summary?.on_leave_count || 0}
-          subtitle="On leave"
-          icon={FileCheck}
-          color="purple"
-        />
-        <StatCard
-          title="Absent"
-          value={summary?.absent_count || 0}
-          subtitle="Unscheduled absence"
-          icon={AlertTriangle}
-          color="rose"
-        />
-        <StatCard
-          title="Lunch Delays"
-          value={summary?.lunch_delays_count || 0}
-          subtitle="Returned after 2 PM"
-          icon={Coffee}
-          color="amber"
-        />
-        <StatCard
-          title="Missing Punches"
-          value={summary?.missing_punches_count || 0}
-          subtitle="Open lunch punches"
-          icon={HelpCircle}
-          color="rose"
-        />
-        <StatCard
-          title="Work Submitted"
-          value={summary?.work_submitted_count || 0}
-          subtitle="Daily activity logs"
-          icon={Briefcase}
-          color="emerald"
-        />
-        <StatCard
-          title="Pending Approvals"
-          value={summary?.pending_approvals_total || 0}
-          subtitle="Corrections & leaves"
+          title="Pending Corrections"
+          value={summary?.pending_corrections_count || summary?.pending_approvals_total || 0}
+          subtitle="Punch requests for Sir's review"
           icon={AlertTriangle}
           color="purple"
         />
