@@ -176,3 +176,26 @@ def update_employee(
         current_weekly_off=off_day,
         created_at=emp.created_at
     )
+
+@router.delete("/{id}")
+def delete_employee(
+    id: str,
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(require_admin)
+):
+    emp = db.query(Profile).filter(Profile.id == id).first()
+    if not emp:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Employee not found")
+
+    if emp.role == "admin" or emp.id == current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete administrator account."
+        )
+
+    emp_name = emp.full_name
+    emp_code = emp.employee_id
+    db.delete(emp)
+    db.commit()
+
+    return {"message": f"Employee {emp_name} ({emp_code}) deleted successfully."}

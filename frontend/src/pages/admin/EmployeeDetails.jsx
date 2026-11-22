@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getEmployee } from '../../services/employees';
+import { getEmployee, deleteEmployee } from '../../services/employees';
 import { getWeeklyReport, downloadWeeklyExcel } from '../../services/reports';
 import { getAttendanceHistory } from '../../services/attendance';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -10,7 +10,8 @@ import {
   Download,
   Calendar,
   Clock,
-  Table
+  Table,
+  Trash2
 } from 'lucide-react';
 
 export const EmployeeDetails = () => {
@@ -45,6 +46,17 @@ export const EmployeeDetails = () => {
     return <div className="p-8 text-center text-slate-500">Loading authorized employee records...</div>;
   }
 
+  const handleDelete = async () => {
+    if (window.confirm(`Permanently delete employee account for "${employee?.full_name}" (${employee?.employee_id})? This will remove all their records.`)) {
+      try {
+        await deleteEmployee(id);
+        navigate('/admin/employees');
+      } catch (err) {
+        alert(err.response?.data?.detail || 'Failed to delete employee account.');
+      }
+    }
+  };
+
   return (
     <div className="space-y-6">
       <button
@@ -71,7 +83,7 @@ export const EmployeeDetails = () => {
           </p>
         </div>
 
-        <div className="flex flex-wrap gap-2.5">
+        <div className="flex flex-wrap items-center gap-2.5">
           <button
             onClick={() => navigate('/admin/weekly-sheets')}
             className="flex items-center gap-1.5 px-4 py-2.5 bg-solar-500 hover:bg-solar-600 text-white rounded-2xl text-xs font-bold shadow-md shadow-amber-500/20 transition-all cursor-pointer"
@@ -86,6 +98,16 @@ export const EmployeeDetails = () => {
             <Download className="h-4 w-4" />
             <span>Download WhatsApp Excel</span>
           </button>
+          {employee?.role !== 'admin' && (
+            <button
+              onClick={handleDelete}
+              className="flex items-center gap-1.5 px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-2xl text-xs font-bold transition-all cursor-pointer"
+              title="Delete employee account"
+            >
+              <Trash2 className="h-4 w-4" />
+              <span>Delete Employee</span>
+            </button>
+          )}
         </div>
       </div>
 

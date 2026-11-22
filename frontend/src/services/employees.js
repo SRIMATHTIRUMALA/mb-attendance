@@ -19,3 +19,8 @@ export const updateEmployee = async (id, updateData) => {
   const res = await api.patch(`/employees/${id}`, updateData);
   return res.data;
 };
+
+export const deleteEmployee = async (id) => {
+  const res = await api.delete(`/employees/${id}`);
+  return res.data;
+};
