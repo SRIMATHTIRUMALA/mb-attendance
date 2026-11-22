@@ -551,3 +551,105 @@ def generate_pdf_report(db: Session, employee: Profile, start_date: date, end_da
     doc.build(elements)
     output.seek(0)
     return output
+
+def generate_attendance_excel_report(db: Session, start_date: Optional[date] = None, end_date: Optional[date] = None) -> io.BytesIO:
+    """
+    Generates an office-wide Attendance Excel report with check-in, checkout, late minutes, lunch duration.
+    """
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Attendance Summary"
+    ws.views.sheetView[0].showGridLines = True
+
+    # Styling
+    font_banner = Font(name="Calibri", size=13, bold=True, color="0F172A")
+    fill_banner = PatternFill(start_color="F59E0B", end_color="F59E0B", fill_type="solid")
+    font_header = Font(name="Calibri", size=10, bold=True, color="FFFFFF")
+    fill_header = PatternFill(start_color="1E293B", end_color="1E293B", fill_type="solid")
+    font_data = Font(name="Calibri", size=10, color="000000")
+    thin_border = Border(
+        left=Side(style='thin', color='CBD5E1'),
+        right=Side(style='thin', color='CBD5E1'),
+        top=Side(style='thin', color='CBD5E1'),
+        bottom=Side(style='thin', color='CBD5E1')
+    )
+
+    # Banner Row 1: Title
+    ws.merge_cells("A1:K1")
+    title_cell = ws["A1"]
+    title_cell.value = "MB Solar Hub (India's #1 Solar Aggregator Platform) — Office Attendance Log"
+    title_cell.font = font_banner
+    title_cell.fill = fill_banner
+    title_cell.alignment = Alignment(horizontal="center", vertical="center")
+    ws.row_dimensions[1].height = 28
+
+    headers = [
+        "Date", "Employee ID", "Employee Name", "Designation",
+        "Status", "Check In (IST)", "Check Out (IST)", "Late (Mins)",
+        "Lunch Out", "Lunch In", "Work Hours"
+    ]
+    for col_idx, h in enumerate(headers, 1):
+        cell = ws.cell(row=2, column=col_idx, value=h)
+        cell.font = font_header
+        cell.fill = fill_header
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+        cell.border = thin_border
+    ws.row_dimensions[2].height = 24
+
+    query = db.query(AttendanceRecord).options(
+        joinedload(AttendanceRecord.employee),
+        joinedload(AttendanceRecord.lunch_records)
+    )
+    if start_date:
+        query = query.filter(AttendanceRecord.work_date >= start_date)
+    if end_date:
+        query = query.filter(AttendanceRecord.work_date <= end_date)
+
+    records = query.order_by(AttendanceRecord.work_date.desc()).all()
+
+    for row_idx, r in enumerate(records, 3):
+        emp_code = r.employee.employee_id if r.employee else "--"
+        emp_name = r.employee.full_name if r.employee else "--"
+        emp_desig = r.employee.designation if r.employee else "--"
+        check_in_str = format_time_ist(r.check_in_time)
+        check_out_str = format_time_ist(r.check_out_time)
+        lunch_out_str = "--"
+        lunch_in_str = "--"
+        if r.lunch_records:
+            latest_l = r.lunch_records[-1]
+            lunch_out_str = format_time_ist(latest_l.lunch_out_time)
+            lunch_in_str = format_time_ist(latest_l.lunch_in_time)
+
+        row_vals = [
+            r.work_date.strftime("%Y-%m-%d"),
+            emp_code,
+            emp_name,
+            emp_desig,
+            r.status.upper(),
+            check_in_str,
+            check_out_str,
+            r.late_minutes,
+            lunch_out_str,
+            lunch_in_str,
+            float(r.work_hours or 0.0)
+        ]
+
+        for col_idx, val in enumerate(row_vals, 1):
+            cell = ws.cell(row=row_idx, column=col_idx, value=val)
+            cell.font = font_data
+            cell.border = thin_border
+            align_h = "center" if col_idx in [1, 2, 5, 6, 7, 8, 9, 10, 11] else "left"
+            cell.alignment = Alignment(horizontal=align_h, vertical="center")
+
+        ws.row_dimensions[row_idx].height = 20
+
+    for col in ws.columns:
+        max_len = max(len(str(cell.value or '')) for cell in col)
+        col_letter = openpyxl.utils.get_column_letter(col[0].column)
+        ws.column_dimensions[col_letter].width = max(max_len + 4, 12)
+
+    output = io.BytesIO()
+    wb.save(output)
+    output.seek(0)
+    return output
+

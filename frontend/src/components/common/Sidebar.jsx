@@ -28,7 +28,6 @@ export const Sidebar = () => {
     { to: '/admin', label: 'Admin Overview', icon: ShieldCheck },
     { to: '/admin/employees', label: 'Employee Management', icon: Users },
     { to: '/admin/attendance', label: 'Attendance Review', icon: Clock },
-    { to: '/admin/reports', label: 'Work & Activity Reports', icon: ClipboardList },
     { to: '/admin/weekly-sheets', label: 'Employee Weekly Sheets', icon: Table },
   ];
 

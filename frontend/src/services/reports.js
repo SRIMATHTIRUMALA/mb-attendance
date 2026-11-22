@@ -30,6 +30,21 @@ export const downloadWeeklyExcel = async (params = {}) => {
   link.remove();
 };
 
+export const downloadAttendanceExcel = async (params = {}) => {
+  const res = await api.get('/reports/download/attendance-excel', {
+    params,
+    responseType: 'blob',
+  });
+  const url = window.URL.createObjectURL(new Blob([res.data]));
+  const link = document.createElement('a');
+  link.href = url;
+  const todayStr = new Date().toISOString().slice(0, 10);
+  link.setAttribute('download', `MB_Solar_Hub_Attendance_${todayStr}.xlsx`);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+};
+
 export const downloadReportPdf = async (params = {}) => {
   const res = await api.get('/reports/download/pdf', {
     params,

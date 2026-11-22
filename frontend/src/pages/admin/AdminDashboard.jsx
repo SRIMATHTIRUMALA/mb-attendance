@@ -130,56 +130,43 @@ export const AdminDashboard = () => {
       </div>
 
       {/* Quick Action Navigation */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div
           onClick={() => navigate('/admin/attendance')}
-          className="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200/90 hover:border-solar-400 hover:shadow-md transition-all"
+          className="cursor-pointer bg-white p-6 rounded-3xl border border-slate-200/90 hover:border-solar-400 hover:shadow-md transition-all"
         >
-          <div className="flex items-center gap-2.5 mb-2">
-            <Clock className="h-5 w-5 text-solar-600" />
-            <h3 className="font-bold text-sm text-slate-900">Attendance Review</h3>
+          <div className="flex items-center gap-3 mb-2">
+            <Clock className="h-6 w-6 text-solar-600" />
+            <h3 className="font-bold text-base text-slate-900">Attendance Review</h3>
           </div>
-          <p className="text-xs text-slate-500">
-            Review live check-in and checkout times, approve punch corrections, and inspect lunch duration.
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Review live check-in and checkout times, approve punch corrections, and download official attendance Excel logs.
           </p>
         </div>
 
         <div
           onClick={() => navigate('/admin/weekly-sheets')}
-          className="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200/90 hover:border-solar-400 hover:shadow-md transition-all"
+          className="cursor-pointer bg-white p-6 rounded-3xl border border-slate-200/90 hover:border-solar-400 hover:shadow-md transition-all"
         >
-          <div className="flex items-center gap-2.5 mb-2">
-            <Table className="h-5 w-5 text-solar-600" />
-            <h3 className="font-bold text-sm text-slate-900">Weekly Sheets (Saturday)</h3>
+          <div className="flex items-center gap-3 mb-2">
+            <Table className="h-6 w-6 text-solar-600" />
+            <h3 className="font-bold text-base text-slate-900">Weekly Sheets (Saturday Review)</h3>
           </div>
-          <p className="text-xs text-slate-500">
-            Inspect authentic Google Sheets with all hourly tasks and export official WhatsApp Excel sheets.
-          </p>
-        </div>
-
-        <div
-          onClick={() => navigate('/admin/reports')}
-          className="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200/90 hover:border-solar-400 hover:shadow-md transition-all"
-        >
-          <div className="flex items-center gap-2.5 mb-2">
-            <Briefcase className="h-5 w-5 text-solar-600" />
-            <h3 className="font-bold text-sm text-slate-900">Work Logs & Details</h3>
-          </div>
-          <p className="text-xs text-slate-500">
-            Inspect individual daily work logs, vendor calls, website notes, and export PDF reports.
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Inspect authentic Google Sheets with all hourly tasks and export official WhatsApp Excel files for any employee.
           </p>
         </div>
 
         <div
           onClick={() => navigate('/admin/employees')}
-          className="cursor-pointer bg-white p-5 rounded-2xl border border-slate-200/90 hover:border-solar-400 hover:shadow-md transition-all"
+          className="cursor-pointer bg-white p-6 rounded-3xl border border-slate-200/90 hover:border-solar-400 hover:shadow-md transition-all"
         >
-          <div className="flex items-center gap-2.5 mb-2">
-            <Users className="h-5 w-5 text-solar-600" />
-            <h3 className="font-bold text-sm text-slate-900">Employee Management</h3>
+          <div className="flex items-center gap-3 mb-2">
+            <Users className="h-6 w-6 text-solar-600" />
+            <h3 className="font-bold text-base text-slate-900">Employee Management</h3>
           </div>
-          <p className="text-xs text-slate-500">
-            Add team members, configure designations without restrictive departments, and assign weekly offs.
+          <p className="text-xs text-slate-500 leading-relaxed">
+            Add team members, configure designations without restrictive departments, and assign flexible weekly offs.
           </p>
         </div>
       </div>

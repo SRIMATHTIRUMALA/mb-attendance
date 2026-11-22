@@ -15,6 +15,7 @@ from app.services.report_service import (
     get_employee_daily_data,
     get_employee_range_data,
     generate_weekly_excel_report,
+    generate_attendance_excel_report,
     generate_pdf_report
 )
 from app.services.email_service import trigger_scheduled_management_report
@@ -178,6 +179,25 @@ def download_weekly_excel(
 
     stream = generate_weekly_excel_report(db, emp, s_date, e_date)
     filename = f"MB_Solar_Hub_Report_{emp.employee_id}_{s_date.strftime('%Y%m%d')}.xlsx"
+    return StreamingResponse(
+        stream,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+@router.get("/download/attendance-excel")
+def download_attendance_excel(
+    start_date: Optional[date] = Query(None),
+    end_date: Optional[date] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(require_admin)
+):
+    """
+    Downloads office-wide attendance records log in Excel for Sir.
+    """
+    stream = generate_attendance_excel_report(db, start_date, end_date)
+    today_str = get_now_ist().date().strftime('%Y%m%d')
+    filename = f"MB_Solar_Hub_Office_Attendance_{today_str}.xlsx"
     return StreamingResponse(
         stream,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

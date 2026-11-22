@@ -106,14 +106,7 @@ export const App = () => {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="admin/reports"
-              element={
-                <ProtectedRoute requireAdmin={true}>
-                  <WorkReports />
-                </ProtectedRoute>
-              }
-            />
+            <Route path="admin/reports" element={<Navigate to="/admin/weekly-sheets" replace />} />
             <Route
               path="admin/weekly-sheets"
               element={

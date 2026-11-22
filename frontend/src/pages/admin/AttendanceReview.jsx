@@ -2,13 +2,15 @@ import React, { useState, useEffect } from 'react';
 import api from '../../services/api';
 import StatusBadge from '../../components/common/StatusBadge';
 import { formatDate, formatTime } from '../../utils/formatters';
-import { Clock, Check, X, AlertTriangle } from 'lucide-react';
+import { downloadAttendanceExcel } from '../../services/reports';
+import { Clock, Check, X, AlertTriangle, Download } from 'lucide-react';
 
 export const AttendanceReview = () => {
   const [corrections, setCorrections] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
+  const [downloading, setDownloading] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -46,13 +48,35 @@ export const AttendanceReview = () => {
     }
   };
 
+  const handleDownloadExcel = async () => {
+    setDownloading(true);
+    try {
+      await downloadAttendanceExcel();
+    } catch (err) {
+      alert('Failed to download attendance Excel report.');
+    } finally {
+      setDownloading(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl font-black text-slate-900">Attendance & Corrections Review</h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Review employee attendance punches and approve late check-in or checkout correction requests.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-black text-slate-900">Attendance & Corrections Review</h1>
+          <p className="text-xs text-slate-500 mt-1">
+            Review live check-in and checkout times, approve punch corrections, and inspect lunch duration.
+          </p>
+        </div>
+
+        <button
+          onClick={handleDownloadExcel}
+          disabled={downloading}
+          className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition-all cursor-pointer shrink-0 disabled:opacity-50"
+        >
+          <Download className="h-4 w-4" />
+          <span>{downloading ? 'Generating Excel...' : 'Download Attendance Excel (.xlsx)'}</span>
+        </button>
       </div>
 
       {/* Pending Correction Approvals */}
