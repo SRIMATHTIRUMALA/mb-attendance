@@ -29,14 +29,14 @@ export const DailyWork = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
-          {/* Download Saturday Weekly Excel for WhatsApp */}
+          {/* Download Saturday Weekly Excel */}
           <button
             onClick={handleDownloadWeekly}
             className="flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition-all cursor-pointer"
-            title="Download full weekly Excel sheet to share with Sir on WhatsApp"
+            title="Download full weekly Excel sheet"
           >
             <Download className="h-4 w-4" />
-            <span>Download Weekly Excel (WhatsApp)</span>
+            <span>Download Excel</span>
           </button>
 
           {/* Date Selector */}
@@ -63,7 +63,7 @@ export const DailyWork = () => {
               Need the Full Google Sheet View for Saturday Submission?
             </h2>
             <p className="text-xs text-slate-600 mt-0.5">
-              Review your entire Monday to Saturday sheet with all hourly slots and download the official WhatsApp Excel file.
+              Review your entire Monday to Saturday sheet with all hourly slots and download the official Excel file.
             </p>
           </div>
         </div>

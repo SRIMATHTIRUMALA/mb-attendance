@@ -53,10 +53,6 @@ export const AdminDashboard = () => {
     }
   };
 
-  if (loading) {
-    return <div className="p-8 text-center text-slate-500">Loading admin operations dashboard...</div>;
-  }
-
   return (
     <div className="space-y-6">
       {/* Header Banner */}
@@ -76,17 +72,6 @@ export const AdminDashboard = () => {
           <p className="text-xs text-slate-300 mt-1">
             Real-time office presence, late arrivals tracking, and Saturday weekly activity sheets.
           </p>
-        </div>
-
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => handleSendDigest('daily')}
-            disabled={triggering}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-solar-500 hover:bg-solar-600 text-white font-bold text-xs shadow-md shadow-amber-500/20 disabled:opacity-50 transition-all cursor-pointer"
-          >
-            <Send className="h-3.5 w-3.5" />
-            <span>{triggering ? 'Sending...' : 'Send Daily Report to Sir'}</span>
-          </button>
         </div>
       </div>
 
@@ -114,16 +99,16 @@ export const AdminDashboard = () => {
           color="amber"
         />
         <StatCard
-          title="Off / Absent"
-          value={(summary?.weekly_off_count || 0) + (summary?.absent_count || 0)}
-          subtitle={`${summary?.weekly_off_count || 0} Weekly Off • ${summary?.absent_count || 0} Absent`}
+          title="Off / Not Checked In"
+          value={summary?.not_checked_in ?? ((summary?.weekly_off_count || 0) + (summary?.absent_count || 0))}
+          subtitle="Flexible weekly off or yet to check in"
           icon={Calendar}
           color="sky"
         />
         <StatCard
           title="Pending Corrections"
           value={summary?.pending_corrections_count || summary?.pending_approvals_total || 0}
-          subtitle="Punch requests for Sir's review"
+          subtitle="Punch requests for review"
           icon={AlertTriangle}
           color="purple"
         />
@@ -153,7 +138,7 @@ export const AdminDashboard = () => {
             <h3 className="font-bold text-base text-slate-900">Weekly Sheets (Saturday Review)</h3>
           </div>
           <p className="text-xs text-slate-500 leading-relaxed">
-            Inspect authentic Google Sheets with all hourly tasks and export official WhatsApp Excel files for any employee.
+            Inspect authentic Google Sheets with all hourly tasks and export official Excel files for any employee.
           </p>
         </div>
 

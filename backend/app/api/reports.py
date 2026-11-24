@@ -29,85 +29,46 @@ def get_dashboard_summary(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(require_admin)
 ):
-    """Admin dashboard stats overview"""
+    """Admin dashboard stats overview - Optimized bulk queries"""
     today = target_date or get_now_ist().date()
-    total_employees = db.query(Profile).filter(Profile.is_active == True).count()
-    employees = db.query(Profile).filter(Profile.is_active == True).all()
+    staff = db.query(Profile).filter(Profile.is_active == True, Profile.role != 'admin').all()
+    staff_ids = [e.id for e in staff]
+    total_employees = len(staff_ids)
 
     present_count = 0
     late_count = 0
-    weekly_off_count = 0
-    on_leave_count = 0
-    absent_count = 0
-    lunch_delays_count = 0
-    missing_lunch_in_count = 0
-    work_submitted_count = 0
 
-    for emp in employees:
-        d_status = check_day_status(db, emp.id, today)
-        att = db.query(AttendanceRecord).filter(
-            AttendanceRecord.employee_id == emp.id,
-            AttendanceRecord.work_date == today
-        ).first()
-
-        if d_status["is_weekly_off"]:
-            weekly_off_count += 1
-        elif d_status["is_holiday"]:
-            pass
-        elif att and att.check_in_time:
-            present_count += 1
-            if att.late_minutes > 0:
-                late_count += 1
-        else:
-            # Check if on approved leave
-            leave = db.query(LeaveRequest).filter(
-                LeaveRequest.employee_id == emp.id,
-                LeaveRequest.status == "approved",
-                LeaveRequest.start_date <= today,
-                LeaveRequest.end_date >= today
-            ).first()
-            if leave:
-                on_leave_count += 1
-            else:
-                absent_count += 1
-
-        # Lunch checks
-        lunches = db.query(LunchRecord).filter(
-            LunchRecord.employee_id == emp.id,
-            LunchRecord.work_date == today
+    if staff_ids:
+        att_records = db.query(AttendanceRecord).filter(
+            AttendanceRecord.work_date == today,
+            AttendanceRecord.employee_id.in_(staff_ids)
         ).all()
-        for l in lunches:
-            if l.late_minutes > 0:
-                lunch_delays_count += 1
-            if l.missing_lunch_in:
-                missing_lunch_in_count += 1
 
-        # Daily work submission
-        works = db.query(DailyWorkEntry).filter(
-            DailyWorkEntry.employee_id == emp.id,
-            DailyWorkEntry.work_date == today,
-            DailyWorkEntry.is_submitted == True
-        ).count()
-        if works > 0:
-            work_submitted_count += 1
+        present_ids = set()
+        for att in att_records:
+            if att.check_in_time:
+                present_ids.add(att.employee_id)
+                if att.late_minutes and att.late_minutes > 0:
+                    late_count += 1
+        present_count = len(present_ids)
 
+    not_checked_in = max(0, total_employees - present_count)
     pending_corrections = db.query(CorrectionRequest).filter(CorrectionRequest.status == "pending").count()
-    pending_leaves = db.query(LeaveRequest).filter(LeaveRequest.status == "pending").count()
 
     return {
         "date": today,
         "total_employees": total_employees,
         "present_count": present_count,
         "late_count": late_count,
-        "weekly_off_count": weekly_off_count,
-        "on_leave_count": on_leave_count,
-        "absent_count": absent_count,
-        "lunch_delays_count": lunch_delays_count,
-        "missing_punches_count": missing_lunch_in_count,
-        "work_submitted_count": work_submitted_count,
+        "not_checked_in": not_checked_in,
+        "weekly_off_count": not_checked_in,
+        "absent_count": 0,
+        "lunch_delays_count": 0,
+        "missing_punches_count": 0,
+        "work_submitted_count": 0,
         "pending_corrections_count": pending_corrections,
-        "pending_leaves_count": pending_leaves,
-        "pending_approvals_total": pending_corrections + pending_leaves
+        "pending_leaves_count": 0,
+        "pending_approvals_total": pending_corrections
     }
 
 @router.get("/daily")

@@ -96,7 +96,7 @@ export const EmployeeDetails = () => {
             className="flex items-center gap-1.5 px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-emerald-600/20 transition-all cursor-pointer"
           >
             <Download className="h-4 w-4" />
-            <span>Download WhatsApp Excel</span>
+            <span>Download Excel</span>
           </button>
           {employee?.role !== 'admin' && (
             <button

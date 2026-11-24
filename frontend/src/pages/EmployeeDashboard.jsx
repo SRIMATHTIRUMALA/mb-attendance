@@ -117,13 +117,13 @@ export const EmployeeDashboard = () => {
           </p>
         </div>
 
-        {/* WhatsApp ready download button */}
+        {/* Download Excel button */}
         <button
           onClick={handleDownloadWeekly}
-          className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition-all shrink-0"
+          className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-lg shadow-emerald-600/30 transition-all shrink-0 cursor-pointer"
         >
           <Download className="h-4 w-4" />
-          <span>Download Weekly Excel (WhatsApp)</span>
+          <span>Download Excel</span>
         </button>
       </div>
 

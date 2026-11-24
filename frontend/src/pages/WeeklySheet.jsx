@@ -217,7 +217,7 @@ export const WeeklySheet = () => {
           </h1>
           <p className="text-xs text-slate-500 mt-1">
             {isAdmin
-              ? 'Review employee Google Sheet format weekly submissions and export WhatsApp-ready Excel files.'
+              ? 'Review employee Google Sheet format weekly submissions and export official Excel files.'
               : 'Exact Google Sheet view. All daily tasks appear automatically in their hourly slots.'}
           </p>
         </div>
@@ -244,13 +244,13 @@ export const WeeklySheet = () => {
             </button>
           </div>
 
-          {/* Download WhatsApp Excel */}
+          {/* Download Excel */}
           <button
             onClick={handleDownloadExcel}
             className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition-all cursor-pointer"
           >
             <Download className="h-4 w-4" />
-            <span>Download WhatsApp Excel (.xlsx)</span>
+            <span>Download Excel (.xlsx)</span>
           </button>
         </div>
       </div>
@@ -290,8 +290,8 @@ export const WeeklySheet = () => {
           </p>
           <p className="mt-0.5 text-amber-800">
             {isAdmin
-              ? `Reviewing ${weeklyData?.employee_name || 'selected employee'}'s full Monday-Saturday hourly log. You can review all tasks and download the official WhatsApp Excel report to share with Sir.`
-              : 'All tasks you save in Daily Work automatically appear in the slots below. On Saturday, review the full grid, click Submit Full Week to Management below, or download the official WhatsApp Excel sheet to forward to Sir!'}
+              ? `Reviewing ${weeklyData?.employee_name || 'selected employee'}'s full Monday-Saturday hourly log. You can review all tasks and download the official Excel report.`
+              : 'All tasks you save in Daily Work automatically appear in the slots below. On Saturday, review the full grid, click Submit Full Week to Management below, or download the official Excel sheet!'}
           </p>
         </div>
       </div>
@@ -442,13 +442,13 @@ export const WeeklySheet = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
-            {/* Download WhatsApp Excel */}
+            {/* Download Excel */}
             <button
               onClick={handleDownloadExcel}
               className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition-all cursor-pointer"
             >
               <Download className="h-4 w-4" />
-              <span>Download WhatsApp Excel</span>
+              <span>Download Excel</span>
             </button>
 
             {/* Submit Full Week to Management / Review Status */}

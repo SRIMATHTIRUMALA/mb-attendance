@@ -3,11 +3,14 @@ import api from '../../services/api';
 import StatusBadge from '../../components/common/StatusBadge';
 import { formatDate, formatTime } from '../../utils/formatters';
 import { downloadAttendanceExcel } from '../../services/reports';
-import { Clock, Check, X, AlertTriangle, Download } from 'lucide-react';
+import { getEmployees } from '../../services/employees';
+import { Clock, Check, X, AlertTriangle, Download, Filter, Users } from 'lucide-react';
 
 export const AttendanceReview = () => {
   const [corrections, setCorrections] = useState([]);
   const [attendance, setAttendance] = useState([]);
+  const [employees, setEmployees] = useState([]);
+  const [selectedEmpId, setSelectedEmpId] = useState('');
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [downloading, setDownloading] = useState(false);
@@ -15,12 +18,15 @@ export const AttendanceReview = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [corrRes, attRes] = await Promise.all([
+      const [corrRes, attRes, empData] = await Promise.all([
         api.get('/requests/corrections?status_filter=pending'),
         api.get('/attendance/history'),
+        getEmployees(),
       ]);
       setCorrections(corrRes.data);
       setAttendance(attRes.data);
+      const staff = (empData || []).filter((e) => e.role !== 'admin');
+      setEmployees(staff.length > 0 ? staff : empData);
     } catch (err) {
       console.error('Error loading attendance review data:', err);
     } finally {
@@ -75,7 +81,7 @@ export const AttendanceReview = () => {
           className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/25 transition-all cursor-pointer shrink-0 disabled:opacity-50"
         >
           <Download className="h-4 w-4" />
-          <span>{downloading ? 'Generating Excel...' : 'Download Attendance Excel (.xlsx)'}</span>
+          <span>{downloading ? 'Downloading...' : 'Download Excel'}</span>
         </button>
       </div>
 
@@ -135,12 +141,36 @@ export const AttendanceReview = () => {
         )}
       </div>
 
-      {/* Recent Attendance Feed */}
+      {/* Attendance Records with Employee Dropdown Filter */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6">
-        <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
-          <Clock className="h-4 w-4 text-solar-600" />
-          Recent Office Attendance Records
-        </h3>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
+          <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+            <Clock className="h-4 w-4 text-solar-600" />
+            <span>Office Attendance Records</span>
+            <span className="text-xs text-slate-400 font-normal">
+              ({(selectedEmpId ? attendance.filter((a) => a.employee_id === selectedEmpId) : attendance).length} entries)
+            </span>
+          </h3>
+
+          {/* Employee Filter Dropdown */}
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-slate-400" />
+            <label className="text-xs font-bold text-slate-600">Employee:</label>
+            <select
+              value={selectedEmpId}
+              onChange={(e) => setSelectedEmpId(e.target.value)}
+              className="text-xs font-semibold px-3 py-1.5 bg-slate-50 border border-slate-200 rounded-xl text-slate-800 focus:outline-none focus:ring-2 focus:ring-solar-500 cursor-pointer"
+            >
+              <option value="">All Staff Members</option>
+              {employees.map((emp) => (
+                <option key={emp.id} value={emp.id}>
+                  {emp.full_name} ({emp.employee_id || emp.designation})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100">
@@ -155,22 +185,32 @@ export const AttendanceReview = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {attendance.slice(0, 25).map((a) => (
-                <tr key={a.id}>
-                  <td className="px-4 py-3">
-                    <div className="font-bold text-slate-900">{a.employee_name || 'Staff Member'}</div>
-                    <div className="text-[10px] text-slate-400 font-mono">{a.employee_code || ''}</div>
+              {(selectedEmpId ? attendance.filter((a) => a.employee_id === selectedEmpId) : attendance).length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="px-4 py-8 text-center text-slate-400">
+                    No attendance records found for this employee selection.
                   </td>
-                  <td className="px-4 py-3 font-semibold text-slate-700">{formatDate(a.work_date)}</td>
-                  <td className="px-4 py-3">
-                    <StatusBadge status={a.status} />
-                  </td>
-                  <td className="px-4 py-3">{formatTime(a.check_in_time)}</td>
-                  <td className="px-4 py-3">{formatTime(a.check_out_time)}</td>
-                  <td className="px-4 py-3 text-amber-700">{a.late_minutes > 0 ? `${a.late_minutes}m` : '--'}</td>
-                  <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{a.check_in_mode}</td>
                 </tr>
-              ))}
+              ) : (
+                (selectedEmpId ? attendance.filter((a) => a.employee_id === selectedEmpId) : attendance)
+                  .slice(0, 50)
+                  .map((a) => (
+                    <tr key={a.id} className="hover:bg-slate-50/60 transition-colors">
+                      <td className="px-4 py-3">
+                        <div className="font-bold text-slate-900">{a.employee_name || 'Staff Member'}</div>
+                        <div className="text-[10px] text-slate-400 font-mono">{a.employee_code || ''}</div>
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-slate-700">{formatDate(a.work_date)}</td>
+                      <td className="px-4 py-3">
+                        <StatusBadge status={a.status} />
+                      </td>
+                      <td className="px-4 py-3">{formatTime(a.check_in_time)}</td>
+                      <td className="px-4 py-3">{formatTime(a.check_out_time)}</td>
+                      <td className="px-4 py-3 text-amber-700">{a.late_minutes > 0 ? `${a.late_minutes}m` : '--'}</td>
+                      <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{a.check_in_mode}</td>
+                    </tr>
+                  ))
+              )}
             </tbody>
           </table>
         </div>
