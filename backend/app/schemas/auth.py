@@ -18,6 +18,11 @@ class LoginRequest(BaseModel):
     email: EmailStr
     password: str
 
+class ResetPasswordRequest(BaseModel):
+    email: EmailStr
+    employee_id: Optional[str] = None
+    new_password: str
+
 class RegisterRequest(BaseModel):
     full_name: str
     email: EmailStr

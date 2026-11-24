@@ -2,7 +2,9 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Logo } from '../components/common/Logo';
-import { LogIn, AlertCircle, Shield, User, UserPlus } from 'lucide-react';
+import Modal from '../components/common/Modal';
+import api from '../services/api';
+import { LogIn, AlertCircle, Shield, User, UserPlus, KeyRound, CheckCircle2 } from 'lucide-react';
 
 export const Login = () => {
   const [email, setEmail] = useState('');
@@ -11,6 +13,56 @@ export const Login = () => {
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
+
+  // Reset Password Modal states
+  const [isResetOpen, setIsResetOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetEmpId, setResetEmpId] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [resetError, setResetError] = useState(null);
+  const [resetSuccess, setResetSuccess] = useState(null);
+  const [resetLoading, setResetLoading] = useState(false);
+
+  const handleResetPassword = async (e) => {
+    e.preventDefault();
+    setResetError(null);
+    setResetSuccess(null);
+
+    if (newPassword !== confirmPassword) {
+      setResetError('Passwords do not match. Please verify both fields.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      setResetError('Password must be at least 6 characters long.');
+      return;
+    }
+
+    setResetLoading(true);
+    try {
+      const res = await api.post('/auth/reset-password', {
+        email: resetEmail.trim(),
+        employee_id: resetEmpId.trim() || undefined,
+        new_password: newPassword,
+      });
+      setResetSuccess(res.data.message || 'Password reset successfully!');
+      // Auto-fill login form
+      setEmail(resetEmail.trim());
+      setPassword(newPassword);
+      setTimeout(() => {
+        setIsResetOpen(false);
+        setResetSuccess(null);
+        setResetEmail('');
+        setResetEmpId('');
+        setNewPassword('');
+        setConfirmPassword('');
+      }, 2000);
+    } catch (err) {
+      setResetError(err.response?.data?.detail || 'Failed to reset password. Please check your email.');
+    } finally {
+      setResetLoading(false);
+    }
+  };
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -78,9 +130,23 @@ export const Login = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Password
-            </label>
+            <div className="flex justify-between items-center mb-1.5">
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-700">
+                Password
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setResetEmail(email);
+                  setResetError(null);
+                  setResetSuccess(null);
+                  setIsResetOpen(true);
+                }}
+                className="text-xs text-amber-600 hover:text-amber-700 font-bold hover:underline cursor-pointer"
+              >
+                Forgot Password?
+              </button>
+            </div>
             <input
               type="password"
               required
@@ -139,6 +205,108 @@ export const Login = () => {
           </div>
         </div>
       </div>
+
+      {/* Forgot Password / Reset Password Modal */}
+      <Modal
+        isOpen={isResetOpen}
+        onClose={() => setIsResetOpen(false)}
+        title="Reset Account Password"
+        maxWidth="max-w-md"
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-slate-500">
+            Enter your registered email and your Employee ID (e.g. <span className="font-mono font-bold">MB-ADMIN-01</span> or <span className="font-mono font-bold">MB-001</span>) to choose a new password.
+          </p>
+
+          {resetError && (
+            <div className="p-3 bg-rose-50 border border-rose-200 text-rose-700 text-xs rounded-xl font-semibold flex items-center gap-2">
+              <AlertCircle className="h-4 w-4 shrink-0" />
+              <span>{resetError}</span>
+            </div>
+          )}
+
+          {resetSuccess && (
+            <div className="p-3 bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs rounded-xl font-bold flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+              <span>{resetSuccess}</span>
+            </div>
+          )}
+
+          <form onSubmit={handleResetPassword} className="space-y-3.5 text-xs">
+            <div>
+              <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">
+                Work Email Address *
+              </label>
+              <input
+                type="email"
+                required
+                value={resetEmail}
+                onChange={(e) => setResetEmail(e.target.value)}
+                placeholder="management@mbsolarhub.com"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">
+                Employee ID (Optional verification)
+              </label>
+              <input
+                type="text"
+                value={resetEmpId}
+                onChange={(e) => setResetEmpId(e.target.value)}
+                placeholder="e.g. MB-ADMIN-01 or MB-001"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">
+                New Password *
+              </label>
+              <input
+                type="password"
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Minimum 6 characters"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              />
+            </div>
+
+            <div>
+              <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">
+                Confirm New Password *
+              </label>
+              <input
+                type="password"
+                required
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="Re-enter new password"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 font-medium focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setIsResetOpen(false)}
+                className="flex-1 py-2.5 px-3 rounded-xl border border-slate-200 text-slate-600 font-bold hover:bg-slate-50 transition-colors cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={resetLoading}
+                className="flex-1 py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold transition-all disabled:opacity-50 cursor-pointer shadow-md shadow-amber-500/20"
+              >
+                {resetLoading ? 'Resetting...' : 'Save Password'}
+              </button>
+            </div>
+          </form>
+        </div>
+      </Modal>
     </div>
   );
 };

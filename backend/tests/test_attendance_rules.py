@@ -296,3 +296,27 @@ def test_rule_15_admin_delete_attendance_record(client, admin_token, emp1_token)
     )
     assert del_admin.status_code == 200
     assert del_admin.json()["status"] == "success"
+
+# Rule 16: Reset Password allows recovering account credentials
+def test_rule_16_reset_password(client):
+    # Non-existent email fails
+    res_fail = client.post(
+        "/api/auth/reset-password",
+        json={
+            "email": "unknown_user@mbsolarhub.com",
+            "new_password": "newpassword123"
+        }
+    )
+    assert res_fail.status_code == 404
+
+    # Existing account succeeds
+    res_ok = client.post(
+        "/api/auth/reset-password",
+        json={
+            "email": "management@mbsolarhub.com",
+            "employee_id": "MB-ADMIN-01",
+            "new_password": "newadminpassword123"
+        }
+    )
+    assert res_ok.status_code == 200
+    assert res_ok.json()["status"] == "success"

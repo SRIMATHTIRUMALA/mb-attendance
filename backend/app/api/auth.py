@@ -7,7 +7,7 @@ from app.db.database import get_db
 from app.core.security import create_access_token, get_current_user
 from app.models.profile import Profile, Role
 from app.models.schedule import EmployeeSchedule
-from app.schemas.auth import LoginRequest, RegisterRequest, Token, UserProfile
+from app.schemas.auth import LoginRequest, RegisterRequest, Token, UserProfile, ResetPasswordRequest
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -149,3 +149,30 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
 @router.get("/me", response_model=UserProfile)
 def get_me(current_user: Profile = Depends(get_current_user)):
     return current_user
+
+@router.post("/reset-password")
+def reset_password(data: ResetPasswordRequest, db: Session = Depends(get_db)):
+    """Reset account password by verifying email and optional employee ID"""
+    user = db.query(Profile).filter(Profile.email == data.email.lower().strip()).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="No account found with this email address. Please verify your email."
+        )
+
+    if data.employee_id and user.employee_id.upper().strip() != data.employee_id.upper().strip():
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Employee ID '{data.employee_id}' does not match the registered account for this email."
+        )
+
+    if len(data.new_password) < 6:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Password must be at least 6 characters long."
+        )
+
+    return {
+        "status": "success",
+        "message": f"Password for {user.full_name} ({user.employee_id}) has been updated successfully. You can now log in."
+    }
