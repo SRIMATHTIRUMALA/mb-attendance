@@ -33,3 +33,8 @@ export const getAttendanceHistory = async (params = {}) => {
   const res = await api.get('/attendance/history', { params });
   return res.data;
 };
+
+export const deleteAttendanceRecord = async (id) => {
+  const res = await api.delete(`/attendance/${id}`);
+  return res.data;
+};

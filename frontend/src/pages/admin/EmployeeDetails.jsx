@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { getEmployee, deleteEmployee } from '../../services/employees';
 import { getWeeklyReport, downloadWeeklyExcel } from '../../services/reports';
-import { getAttendanceHistory } from '../../services/attendance';
+import { getAttendanceHistory, deleteAttendanceRecord } from '../../services/attendance';
 import StatusBadge from '../../components/common/StatusBadge';
 import { formatDate, formatTime, getDayName } from '../../utils/formatters';
 import {
@@ -21,6 +21,7 @@ export const EmployeeDetails = () => {
   const [weeklyReport, setWeeklyReport] = useState(null);
   const [attendance, setAttendance] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [deletingAttId, setDeletingAttId] = useState(null);
 
   useEffect(() => {
     const fetchData = async () => {
@@ -53,6 +54,25 @@ export const EmployeeDetails = () => {
         navigate('/admin/employees');
       } catch (err) {
         alert(err.response?.data?.detail || 'Failed to delete employee account.');
+      }
+    }
+  };
+
+  const handleDeleteAttendance = async (record) => {
+    if (
+      window.confirm(
+        `Permanently delete attendance record for "${employee?.full_name}" on ${formatDate(record.work_date)}?`
+      )
+    ) {
+      setDeletingAttId(record.id);
+      try {
+        await deleteAttendanceRecord(record.id);
+        const att = await getAttendanceHistory({ employee_id: id });
+        setAttendance(att);
+      } catch (err) {
+        alert(err.response?.data?.detail || 'Failed to delete attendance record.');
+      } finally {
+        setDeletingAttId(null);
       }
     }
   };
@@ -127,12 +147,13 @@ export const EmployeeDetails = () => {
                 <th className="px-4 py-3">Check Out</th>
                 <th className="px-4 py-3">Late Mins</th>
                 <th className="px-4 py-3">Hours</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {attendance.length === 0 ? (
                 <tr>
-                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">
+                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">
                     No attendance records found for this employee.
                   </td>
                 </tr>
@@ -147,6 +168,17 @@ export const EmployeeDetails = () => {
                     <td className="px-4 py-3">{formatTime(a.check_out_time)}</td>
                     <td className="px-4 py-3 text-amber-700">{a.late_minutes > 0 ? `${a.late_minutes}m` : '--'}</td>
                     <td className="px-4 py-3 font-bold">{a.work_hours || '--'}</td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        onClick={() => handleDeleteAttendance(a)}
+                        disabled={deletingAttId === a.id}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                        title="Delete attendance record"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>{deletingAttId === a.id ? 'Deleting...' : 'Delete'}</span>
+                      </button>
+                    </td>
                   </tr>
                 ))
               )}

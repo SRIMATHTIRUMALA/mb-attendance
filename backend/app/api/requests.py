@@ -238,3 +238,20 @@ def review_correction_request(
 
     db.commit()
     return {"status": "success", "request_status": req.status}
+
+@router.delete("/corrections/{request_id}")
+def delete_correction_request(
+    request_id: str,
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(require_admin)
+):
+    """Admin endpoint to permanently delete a punch correction request"""
+    req = db.query(CorrectionRequest).filter(CorrectionRequest.id == request_id).first()
+    if not req:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Correction request not found"
+        )
+    db.delete(req)
+    db.commit()
+    return {"status": "success", "message": "Correction request deleted successfully"}

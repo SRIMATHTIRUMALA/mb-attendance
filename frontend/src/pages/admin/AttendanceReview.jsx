@@ -4,7 +4,8 @@ import StatusBadge from '../../components/common/StatusBadge';
 import { formatDate, formatTime } from '../../utils/formatters';
 import { downloadAttendanceExcel } from '../../services/reports';
 import { getEmployees } from '../../services/employees';
-import { Clock, Check, X, AlertTriangle, Download, Filter, Users } from 'lucide-react';
+import { deleteAttendanceRecord } from '../../services/attendance';
+import { Clock, Check, X, AlertTriangle, Download, Filter, Users, Trash2 } from 'lucide-react';
 
 export const AttendanceReview = () => {
   const [corrections, setCorrections] = useState([]);
@@ -14,6 +15,7 @@ export const AttendanceReview = () => {
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(null);
   const [downloading, setDownloading] = useState(false);
+  const [deletingAttId, setDeletingAttId] = useState(null);
 
   const loadData = async () => {
     setLoading(true);
@@ -65,6 +67,24 @@ export const AttendanceReview = () => {
     }
   };
 
+  const handleDeleteAttendance = async (record) => {
+    if (
+      window.confirm(
+        `Are you sure you want to permanently delete this attendance record for "${record.employee_name || 'Staff Member'}" on ${formatDate(record.work_date)}?`
+      )
+    ) {
+      setDeletingAttId(record.id);
+      try {
+        await deleteAttendanceRecord(record.id);
+        loadData();
+      } catch (err) {
+        alert(err.response?.data?.detail || 'Failed to delete attendance record.');
+      } finally {
+        setDeletingAttId(null);
+      }
+    }
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -85,16 +105,14 @@ export const AttendanceReview = () => {
         </button>
       </div>
 
-      {/* Pending Correction Approvals */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6">
-        <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
-          <AlertTriangle className="h-4 w-4 text-amber-600" />
-          Pending Punch Correction Requests ({corrections.length})
-        </h3>
+      {/* Pending Correction Approvals - Only rendered if there are pending requests */}
+      {corrections.length > 0 && (
+        <div className="bg-amber-50/70 rounded-2xl border border-amber-200 shadow-sm p-6">
+          <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
+            <AlertTriangle className="h-4 w-4 text-amber-600" />
+            Pending Punch Correction Requests ({corrections.length})
+          </h3>
 
-        {corrections.length === 0 ? (
-          <p className="text-xs text-slate-400 py-3">All punch corrections have been reviewed.</p>
-        ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100">
@@ -119,7 +137,7 @@ export const AttendanceReview = () => {
                       <button
                         onClick={() => handleReview(c.id, 'approved')}
                         disabled={actionLoading === c.id}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer"
                       >
                         <Check className="h-3.5 w-3.5" />
                         <span>Approve</span>
@@ -127,7 +145,7 @@ export const AttendanceReview = () => {
                       <button
                         onClick={() => handleReview(c.id, 'rejected')}
                         disabled={actionLoading === c.id}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer"
                       >
                         <X className="h-3.5 w-3.5" />
                         <span>Reject</span>
@@ -138,8 +156,8 @@ export const AttendanceReview = () => {
               </tbody>
             </table>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {/* Attendance Records with Employee Dropdown Filter */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6">
@@ -182,12 +200,13 @@ export const AttendanceReview = () => {
                 <th className="px-4 py-3">Check Out</th>
                 <th className="px-4 py-3">Late Delay</th>
                 <th className="px-4 py-3">Mode</th>
+                <th className="px-4 py-3 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {(selectedEmpId ? attendance.filter((a) => a.employee_id === selectedEmpId) : attendance).length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan="8" className="px-4 py-8 text-center text-slate-400">
                     No attendance records found for this employee selection.
                   </td>
                 </tr>
@@ -208,6 +227,17 @@ export const AttendanceReview = () => {
                       <td className="px-4 py-3">{formatTime(a.check_out_time)}</td>
                       <td className="px-4 py-3 text-amber-700">{a.late_minutes > 0 ? `${a.late_minutes}m` : '--'}</td>
                       <td className="px-4 py-3 font-mono text-[11px] text-slate-500">{a.check_in_mode}</td>
+                      <td className="px-4 py-3 text-right">
+                        <button
+                          onClick={() => handleDeleteAttendance(a)}
+                          disabled={deletingAttId === a.id}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-rose-200 hover:bg-rose-50 text-rose-600 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                          title="Delete attendance record"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>{deletingAttId === a.id ? 'Deleting...' : 'Delete'}</span>
+                        </button>
+                      </td>
                     </tr>
                   ))
               )}

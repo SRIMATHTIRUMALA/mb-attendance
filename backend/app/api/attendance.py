@@ -4,7 +4,7 @@ from typing import List, Optional
 from datetime import date, datetime
 
 from app.db.database import get_db
-from app.core.security import get_current_user
+from app.core.security import get_current_user, require_admin
 from app.models.profile import Profile
 from app.models.attendance import AttendanceRecord
 from app.schemas.attendance import (
@@ -83,3 +83,20 @@ def get_attendance_history(
             r.employee_name = r.employee.full_name
             r.employee_code = r.employee.employee_id
     return records
+
+@router.delete("/{record_id}")
+def delete_attendance_record(
+    record_id: str,
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(require_admin)
+):
+    """Admin endpoint to permanently delete an attendance record (e.g. erroneous or test punch)"""
+    rec = db.query(AttendanceRecord).filter(AttendanceRecord.id == record_id).first()
+    if not rec:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Attendance record not found"
+        )
+    db.delete(rec)
+    db.commit()
+    return {"status": "success", "message": "Attendance record deleted successfully"}

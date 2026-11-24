@@ -269,3 +269,30 @@ def test_rule_14_no_duplicate_attendance_punches(client, emp1_token):
     )
     assert res2.status_code == 400
     assert "already checked in" in res2.json()["detail"]
+
+# Rule 15: Admin can delete an erroneous or test attendance record
+def test_rule_15_admin_delete_attendance_record(client, admin_token, emp1_token):
+    # Check in an employee
+    in_ts = make_ist_dt(2026, 11, 23, 8, 45)
+    res = client.post(
+        "/api/attendance/check-in",
+        headers={"Authorization": f"Bearer {emp1_token}"},
+        json={"timestamp": in_ts}
+    )
+    assert res.status_code == 200
+    record_id = res.json()["id"]
+
+    # Non-admin cannot delete
+    del_emp = client.delete(
+        f"/api/attendance/{record_id}",
+        headers={"Authorization": f"Bearer {emp1_token}"}
+    )
+    assert del_emp.status_code == 403
+
+    # Admin deletes the record
+    del_admin = client.delete(
+        f"/api/attendance/{record_id}",
+        headers={"Authorization": f"Bearer {admin_token}"}
+    )
+    assert del_admin.status_code == 200
+    assert del_admin.json()["status"] == "success"
