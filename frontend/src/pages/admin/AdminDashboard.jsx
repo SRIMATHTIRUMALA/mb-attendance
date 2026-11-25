@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { getDashboardSummary, triggerManagementDigest, downloadAttendanceExcel } from '../../services/reports';
+import { getDashboardSummary, downloadAttendanceExcel } from '../../services/reports';
 import { getEmployees } from '../../services/employees';
 import StatusBadge from '../../components/common/StatusBadge';
 import { formatDate, formatTime } from '../../utils/formatters';
@@ -10,21 +10,15 @@ import {
   Clock,
   Calendar,
   AlertTriangle,
-  FileCheck,
-  Send,
-  Coffee,
-  HelpCircle,
-  Briefcase,
-  Table,
-  ArrowRight,
   Download,
   Search,
-  Check,
-  X,
   RefreshCw,
-  Building2,
   ShieldCheck,
-  ExternalLink
+  ChevronLeft,
+  ChevronRight,
+  ArrowRight,
+  ExternalLink,
+  Table
 } from 'lucide-react';
 
 const getInitials = (name) => {
@@ -51,21 +45,29 @@ const getAvatarBg = (name) => {
 };
 
 export const AdminDashboard = () => {
+  // Current date in IST format YYYY-MM-DD
+  const getTodayStr = () => {
+    const now = new Date();
+    return now.toLocaleDateString('en-CA');
+  };
+
+  const todayStr = getTodayStr();
+  const [selectedDate, setSelectedDate] = useState(todayStr);
   const [summary, setSummary] = useState(null);
   const [employees, setEmployees] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [triggering, setTriggering] = useState(false);
   const [downloading, setDownloading] = useState(false);
-  const [digestMsg, setDigestMsg] = useState(null);
   const [searchRoster, setSearchRoster] = useState('');
   const [rosterFilter, setRosterFilter] = useState('all'); // all | present | late | leave | not_in
   const navigate = useNavigate();
 
-  const loadDashboard = async () => {
+  const isViewingToday = selectedDate === todayStr;
+
+  const loadDashboard = async (targetDate = selectedDate) => {
     setLoading(true);
     try {
       const [sumData, empData] = await Promise.all([
-        getDashboardSummary(),
+        getDashboardSummary(targetDate),
         getEmployees(),
       ]);
       setSummary(sumData);
@@ -79,22 +81,13 @@ export const AdminDashboard = () => {
   };
 
   useEffect(() => {
-    loadDashboard();
-  }, []);
+    loadDashboard(selectedDate);
+  }, [selectedDate]);
 
-  const handleSendDigest = async (type = 'daily') => {
-    if (window.confirm(`Generate and dispatch ${type} operations digest report email to Sir?`)) {
-      setTriggering(true);
-      try {
-        const res = await triggerManagementDigest(type);
-        setDigestMsg(`Digest successfully sent to ${res.recipient}.`);
-        setTimeout(() => setDigestMsg(null), 5000);
-      } catch (err) {
-        alert(err.response?.data?.detail || 'Failed to dispatch report digest');
-      } finally {
-        setTriggering(false);
-      }
-    }
+  const handleShiftDate = (days) => {
+    const d = new Date(selectedDate);
+    d.setDate(d.getDate() + days);
+    setSelectedDate(d.toLocaleDateString('en-CA'));
   };
 
   const handleDownloadExcel = async () => {
@@ -108,13 +101,13 @@ export const AdminDashboard = () => {
     }
   };
 
-  // Compile full today roster (punched + not punched)
+  // Compile full roster for selected date (punched + unpunched staff)
   const fullRoster = useMemo(() => {
     if (!summary) return [];
     const rosterList = summary.today_roster || [];
     const punchedIds = new Set(rosterList.map((r) => r.employee_id));
 
-    // Combine with employees who haven't punched yet
+    // Combine with employees who have not punched on this date
     const unpunched = employees
       .filter((emp) => !punchedIds.has(emp.id))
       .map((emp) => ({
@@ -166,7 +159,7 @@ export const AdminDashboard = () => {
 
   return (
     <div className="space-y-6 max-w-7xl mx-auto">
-      {/* Executive Welcome Banner */}
+      {/* Executive Welcome Banner with Date Navigator */}
       <div className="bg-gradient-to-r from-slate-900 via-slate-800 to-amber-950 rounded-3xl p-6 sm:p-7 text-white shadow-xl relative overflow-hidden">
         <div className="absolute right-0 top-0 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -180,9 +173,16 @@ export const AdminDashboard = () => {
               <span className="px-3 py-1 rounded-full text-xs font-bold bg-white/10 text-slate-300 border border-white/10">
                 Active Staff: {totalStaff} Employees
               </span>
-              <span className="text-xs text-amber-200/80 font-medium">
-                {new Date().toLocaleDateString('en-IN', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' })}
-              </span>
+              {isViewingToday ? (
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 flex items-center gap-1.5">
+                  <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                  Live (Today)
+                </span>
+              ) : (
+                <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  Viewing: {formatDate(selectedDate)}
+                </span>
+              )}
             </div>
 
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
@@ -193,35 +193,52 @@ export const AdminDashboard = () => {
             </p>
           </div>
 
-          {/* Quick Header Actions */}
+          {/* Date Selector & Download Excel */}
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            {/* Quick Date Navigator */}
+            <div className="flex items-center bg-white/10 border border-white/20 rounded-2xl p-1 gap-1">
+              <button
+                onClick={() => handleShiftDate(-1)}
+                className="p-1.5 rounded-xl hover:bg-white/20 text-white transition-colors cursor-pointer"
+                title="Previous Day"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              <input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="text-xs font-bold px-2 py-1 bg-slate-900/80 border border-white/20 rounded-xl text-white focus:outline-none cursor-pointer"
+              />
+              <button
+                onClick={() => handleShiftDate(1)}
+                className="p-1.5 rounded-xl hover:bg-white/20 text-white transition-colors cursor-pointer"
+                title="Next Day"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+              {!isViewingToday && (
+                <button
+                  onClick={() => setSelectedDate(todayStr)}
+                  className="px-2.5 py-1 text-xs font-bold bg-solar-500 hover:bg-solar-600 text-white rounded-xl transition-colors cursor-pointer"
+                >
+                  Today
+                </button>
+              )}
+            </div>
+
+            {/* Download Excel Button */}
             <button
               onClick={handleDownloadExcel}
               disabled={downloading}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-bold text-xs border border-white/20 transition-all cursor-pointer disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/30 transition-all cursor-pointer disabled:opacity-50"
             >
-              <Download className="h-4 w-4 text-emerald-400" />
-              <span>{downloading ? 'Downloading...' : 'Export Excel'}</span>
-            </button>
-
-            <button
-              onClick={() => handleSendDigest('daily')}
-              disabled={triggering}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-solar-500 hover:bg-solar-600 text-white font-bold text-xs shadow-md shadow-amber-500/25 transition-all cursor-pointer disabled:opacity-50"
-            >
-              <Send className="h-4 w-4" />
-              <span>{triggering ? 'Sending...' : 'Send Daily Report to Sir'}</span>
+              <Download className="h-4 w-4" />
+              <span>{downloading ? 'Downloading...' : 'Download Excel'}</span>
             </button>
           </div>
         </div>
       </div>
-
-      {digestMsg && (
-        <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2 shadow-xs">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-          <span>{digestMsg}</span>
-        </div>
-      )}
 
       {/* Pending Approvals Alert Banner */}
       {pendingApprovals > 0 && (
@@ -254,7 +271,9 @@ export const AdminDashboard = () => {
         {/* Present Today */}
         <div className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-xs hover:border-emerald-300 transition-all">
           <div className="flex items-center justify-between">
-            <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Present Today</span>
+            <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">
+              {isViewingToday ? 'Present Today' : `Present (${formatDate(selectedDate)})`}
+            </span>
             <div className="p-1.5 rounded-lg bg-emerald-50 text-emerald-600">
               <CheckCircle2 className="h-4 w-4" />
             </div>
@@ -351,20 +370,24 @@ export const AdminDashboard = () => {
         </div>
       </div>
 
-      {/* Today's Live Office Attendance Roster (Executive Centerpiece) */}
+      {/* Office Attendance & Presence Roster (The Centerpiece) */}
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         {/* Roster Top Control Bar */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <h3 className="text-base font-bold text-slate-900">Today's Live Office Presence Roster</h3>
+              {isViewingToday && <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 animate-pulse" />}
+              <h3 className="text-base font-bold text-slate-900">
+                {isViewingToday ? "Today's Live Office Presence Roster" : `Office Presence Roster (${formatDate(selectedDate)})`}
+              </h3>
               <span className="text-xs text-slate-400 font-normal">
                 ({filteredRoster.length} of {totalStaff} staff)
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-0.5">
-              Real-time check-in timestamps, late arrival flags, and active office roster for today.
+              {isViewingToday
+                ? "Real-time check-in timestamps, late arrival flags, and active office roster for today."
+                : `Verified attendance timestamps and employee statuses for ${formatDate(selectedDate)}.`}
             </p>
           </div>
 
@@ -426,7 +449,7 @@ export const AdminDashboard = () => {
             </div>
 
             <button
-              onClick={loadDashboard}
+              onClick={() => loadDashboard(selectedDate)}
               className="p-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-600 transition-colors cursor-pointer"
               title="Refresh Roster"
             >
@@ -442,7 +465,7 @@ export const AdminDashboard = () => {
               <tr>
                 <th className="px-5 py-3.5">Employee Name & ID</th>
                 <th className="px-4 py-3.5">Designation</th>
-                <th className="px-4 py-3.5">Today's Status</th>
+                <th className="px-4 py-3.5">Attendance Status</th>
                 <th className="px-4 py-3.5">Check In Time</th>
                 <th className="px-4 py-3.5">Check Out Time</th>
                 <th className="px-4 py-3.5">Punctuality Delay</th>
@@ -455,7 +478,7 @@ export const AdminDashboard = () => {
                   <td colSpan="7" className="px-5 py-8 text-center text-slate-400">
                     <div className="flex items-center justify-center gap-2">
                       <RefreshCw className="h-4 w-4 animate-spin text-solar-500" />
-                      <span>Loading today's presence roster...</span>
+                      <span>Loading presence roster...</span>
                     </div>
                   </td>
                 </tr>
