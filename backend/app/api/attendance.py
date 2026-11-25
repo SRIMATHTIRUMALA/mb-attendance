@@ -82,6 +82,11 @@ def get_attendance_history(
         if r.employee:
             r.employee_name = r.employee.full_name
             r.employee_code = r.employee.employee_id
+            r.designation = r.employee.designation
+        if r.status == "on_leave":
+            r.late_minutes = 0
+            r.check_in_time = None
+            r.check_out_time = None
     return records
 
 @router.delete("/{record_id}")

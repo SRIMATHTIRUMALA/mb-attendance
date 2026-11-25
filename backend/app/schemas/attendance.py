@@ -24,6 +24,7 @@ class AttendanceResponse(BaseModel):
     employee_id: Union[str, UUID]
     employee_name: Optional[str] = None
     employee_code: Optional[str] = None
+    designation: Optional[str] = None
     work_date: date
     check_in_time: Optional[datetime] = None
     check_out_time: Optional[datetime] = None

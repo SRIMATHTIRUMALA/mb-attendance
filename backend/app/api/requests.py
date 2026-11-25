@@ -198,12 +198,17 @@ def review_leave_request(
                     employee_id=leave.employee_id,
                     work_date=curr,
                     status=att_status,
-                    check_in_mode=mode
+                    check_in_mode=mode,
+                    late_minutes=0
                 )
                 db.add(rec)
             else:
                 rec.status = att_status
                 rec.check_in_mode = mode
+                if att_status == "on_leave":
+                    rec.late_minutes = 0
+                    rec.check_in_time = None
+                    rec.check_out_time = None
 
             curr += timedelta(days=1)
 

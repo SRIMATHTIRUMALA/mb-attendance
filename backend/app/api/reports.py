@@ -37,6 +37,8 @@ def get_dashboard_summary(
 
     present_count = 0
     late_count = 0
+    on_leave_count = 0
+    today_roster = []
 
     if staff_ids:
         att_records = db.query(AttendanceRecord).filter(
@@ -46,20 +48,37 @@ def get_dashboard_summary(
 
         present_ids = set()
         for att in att_records:
-            if att.check_in_time:
+            if att.status == "on_leave":
+                on_leave_count += 1
+            elif att.status in ["present", "late", "half_day"] and att.check_in_time:
                 present_ids.add(att.employee_id)
-                if att.late_minutes and att.late_minutes > 0:
+                if att.late_minutes and att.late_minutes > 0 and att.status == "late":
                     late_count += 1
+
+            today_roster.append({
+                "id": att.id,
+                "employee_id": att.employee_id,
+                "employee_name": att.employee.full_name if att.employee else "Staff Member",
+                "employee_code": att.employee.employee_id if att.employee else "",
+                "designation": att.employee.designation if att.employee else "",
+                "status": att.status,
+                "check_in_time": att.check_in_time.isoformat() if (att.check_in_time and att.status != "on_leave") else None,
+                "check_out_time": att.check_out_time.isoformat() if (att.check_out_time and att.status != "on_leave") else None,
+                "late_minutes": 0 if att.status == "on_leave" else (att.late_minutes or 0),
+                "check_in_mode": att.check_in_mode,
+            })
         present_count = len(present_ids)
 
-    not_checked_in = max(0, total_employees - present_count)
+    not_checked_in = max(0, total_employees - present_count - on_leave_count)
     pending_corrections = db.query(CorrectionRequest).filter(CorrectionRequest.status == "pending").count()
+    pending_leaves = db.query(LeaveRequest).filter(LeaveRequest.status == "pending").count()
 
     return {
         "date": today,
         "total_employees": total_employees,
         "present_count": present_count,
         "late_count": late_count,
+        "on_leave_count": on_leave_count,
         "not_checked_in": not_checked_in,
         "weekly_off_count": not_checked_in,
         "absent_count": 0,
@@ -67,8 +86,9 @@ def get_dashboard_summary(
         "missing_punches_count": 0,
         "work_submitted_count": 0,
         "pending_corrections_count": pending_corrections,
-        "pending_leaves_count": 0,
-        "pending_approvals_total": pending_corrections
+        "pending_leaves_count": pending_leaves,
+        "pending_approvals_total": pending_corrections + pending_leaves,
+        "today_roster": today_roster
     }
 
 @router.get("/daily")
