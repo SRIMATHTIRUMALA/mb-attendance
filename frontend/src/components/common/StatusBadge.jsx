@@ -16,8 +16,12 @@ export const StatusBadge = ({ status }) => {
     styles = 'bg-sky-50 text-sky-700 border-sky-200';
   } else if (norm.includes('pending')) {
     styles = 'bg-orange-50 text-orange-700 border-orange-200';
-  } else if (norm.includes('leave')) {
+  } else if (norm.includes('leave') || norm.includes('on_leave')) {
     styles = 'bg-purple-50 text-purple-700 border-purple-200';
+  } else if (norm.includes('half')) {
+    styles = 'bg-indigo-50 text-indigo-700 border-indigo-200';
+  } else if (norm.includes('permission')) {
+    styles = 'bg-cyan-50 text-cyan-700 border-cyan-200';
   }
 
   return (

@@ -6,6 +6,7 @@ import {
   Clock,
   Briefcase,
   Calendar,
+  CalendarCheck,
   FileText,
   Users,
   ShieldCheck,
@@ -21,7 +22,7 @@ export const Sidebar = () => {
     { to: '/work', label: 'Daily Work', icon: Clock },
     { to: '/weekly-sheet', label: 'Weekly Sheet (Saturday)', icon: Table },
     { to: '/attendance-history', label: 'Attendance History', icon: Calendar },
-    { to: '/requests', label: 'Punch Corrections', icon: FileText },
+    { to: '/requests', label: 'Leaves & Permissions', icon: CalendarCheck },
   ];
 
   const adminLinks = [

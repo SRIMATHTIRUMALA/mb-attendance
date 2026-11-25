@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional, Dict, Any
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal
 
 from app.db.database import get_db
@@ -173,8 +173,56 @@ def review_leave_request(
     leave.reviewed_by = current_user.id
     leave.reviewed_at = datetime.utcnow()
 
+    # When approved, automatically create / update attendance record
+    if payload.status == "approved":
+        curr = leave.start_date
+        while curr <= leave.end_date:
+            rec = db.query(AttendanceRecord).filter(
+                AttendanceRecord.employee_id == leave.employee_id,
+                AttendanceRecord.work_date == curr
+            ).first()
+
+            ltype = (leave.leave_type or "").lower()
+            if "half" in ltype:
+                att_status = "half_day"
+                mode = "half_day_approved"
+            elif "permission" in ltype:
+                att_status = "present"
+                mode = "permission_approved"
+            else:
+                att_status = "on_leave"
+                mode = "leave_approved"
+
+            if not rec:
+                rec = AttendanceRecord(
+                    employee_id=leave.employee_id,
+                    work_date=curr,
+                    status=att_status,
+                    check_in_mode=mode
+                )
+                db.add(rec)
+            else:
+                rec.status = att_status
+                rec.check_in_mode = mode
+
+            curr += timedelta(days=1)
+
     db.commit()
     return {"status": "success", "request_status": leave.status}
+
+@router.delete("/leave/{id}")
+def delete_leave_request(
+    id: str,
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(require_admin)
+):
+    """Admin endpoint to permanently delete a leave request"""
+    leave = db.query(LeaveRequest).filter(LeaveRequest.id == id).first()
+    if not leave:
+        raise HTTPException(status_code=404, detail="Leave request not found")
+    db.delete(leave)
+    db.commit()
+    return {"status": "success", "message": "Leave request deleted successfully"}
 
 @router.patch("/corrections/{id}/review")
 def review_correction_request(

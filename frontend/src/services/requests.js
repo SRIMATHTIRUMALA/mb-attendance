@@ -37,3 +37,13 @@ export const reviewCorrectionRequest = async (id, status, reviewNotes = null) =>
   });
   return res.data;
 };
+
+export const deleteLeaveRequest = async (id) => {
+  const res = await api.delete(`/requests/leave/${id}`);
+  return res.data;
+};
+
+export const deleteCorrectionRequest = async (id) => {
+  const res = await api.delete(`/requests/corrections/${id}`);
+  return res.data;
+};

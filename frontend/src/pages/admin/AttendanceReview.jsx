@@ -9,6 +9,7 @@ import { Clock, Check, X, AlertTriangle, Download, Filter, Users, Trash2 } from 
 
 export const AttendanceReview = () => {
   const [corrections, setCorrections] = useState([]);
+  const [leaves, setLeaves] = useState([]);
   const [attendance, setAttendance] = useState([]);
   const [employees, setEmployees] = useState([]);
   const [selectedEmpId, setSelectedEmpId] = useState('');
@@ -20,12 +21,14 @@ export const AttendanceReview = () => {
   const loadData = async () => {
     setLoading(true);
     try {
-      const [corrRes, attRes, empData] = await Promise.all([
+      const [corrRes, leaveRes, attRes, empData] = await Promise.all([
         api.get('/requests/corrections?status_filter=pending'),
+        api.get('/requests/leave?status_filter=pending'),
         api.get('/attendance/history'),
         getEmployees(),
       ]);
-      setCorrections(corrRes.data);
+      setCorrections(corrRes.data || []);
+      setLeaves(leaveRes.data || []);
       setAttendance(attRes.data);
       const staff = (empData || []).filter((e) => e.role !== 'admin');
       setEmployees(staff.length > 0 ? staff : empData);
@@ -40,9 +43,9 @@ export const AttendanceReview = () => {
     loadData();
   }, []);
 
-  const handleReview = async (id, status) => {
+  const handleReviewCorrection = async (id, status) => {
     const notes = prompt(`Optional management note for ${status}:`);
-    setActionLoading(id);
+    setActionLoading(`corr-${id}`);
     try {
       await api.patch(`/requests/corrections/${id}/review`, {
         status,
@@ -53,6 +56,37 @@ export const AttendanceReview = () => {
       alert(err.response?.data?.detail || 'Failed to review request');
     } finally {
       setActionLoading(null);
+    }
+  };
+
+  const handleReviewLeave = async (id, status) => {
+    const notes = prompt(`Optional management note for ${status}:`);
+    setActionLoading(`leave-${id}`);
+    try {
+      await api.patch(`/requests/leave/${id}/review`, {
+        status,
+        review_notes: notes || null,
+      });
+      loadData();
+    } catch (err) {
+      alert(err.response?.data?.detail || 'Failed to review leave request');
+    } finally {
+      setActionLoading(null);
+    }
+  };
+
+  const handleDeleteRequest = async (type, id) => {
+    if (window.confirm('Delete this request permanently?')) {
+      try {
+        if (type === 'leave') {
+          await api.delete(`/requests/leave/${id}`);
+        } else {
+          await api.delete(`/requests/corrections/${id}`);
+        }
+        loadData();
+      } catch (err) {
+        alert(err.response?.data?.detail || 'Failed to delete request');
+      }
     }
   };
 
@@ -105,12 +139,12 @@ export const AttendanceReview = () => {
         </button>
       </div>
 
-      {/* Pending Correction Approvals - Only rendered if there are pending requests */}
-      {corrections.length > 0 && (
+      {/* Pending Approvals: Leaves, Permissions & Punch Corrections */}
+      {(corrections.length + leaves.length) > 0 && (
         <div className="bg-amber-50/70 rounded-2xl border border-amber-200 shadow-sm p-6">
           <h3 className="text-sm font-bold text-slate-900 mb-4 flex items-center gap-2">
             <AlertTriangle className="h-4 w-4 text-amber-600" />
-            Pending Punch Correction Requests ({corrections.length})
+            <span>Pending Approvals: Leaves, Permissions & Corrections ({corrections.length + leaves.length})</span>
           </h3>
 
           <div className="overflow-x-auto">
@@ -118,37 +152,98 @@ export const AttendanceReview = () => {
               <thead className="bg-slate-50 text-slate-500 font-bold uppercase tracking-wider border-b border-slate-100">
                 <tr>
                   <th className="px-4 py-3">Employee</th>
-                  <th className="px-4 py-3">Target Date</th>
-                  <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">Reason</th>
+                  <th className="px-4 py-3">Date / Period</th>
+                  <th className="px-4 py-3">Category</th>
+                  <th className="px-4 py-3">Details / Reason</th>
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {corrections.map((c) => (
-                  <tr key={c.id}>
+                {/* 1. Pending Leaves, Permissions, Half Days */}
+                {leaves.map((l) => (
+                  <tr key={`leave-${l.id}`} className="bg-white/60 hover:bg-white transition-colors">
                     <td className="px-4 py-3 font-bold text-slate-900">
-                      {c.employee_name || 'Staff Member'}
+                      {l.employee_name || 'Staff Member'}
                     </td>
-                    <td className="px-4 py-3">{formatDate(c.target_date)}</td>
-                    <td className="px-4 py-3 capitalize">{c.request_type.replace('_', ' ')}</td>
-                    <td className="px-4 py-3 text-slate-600 max-w-xs">{c.reason}</td>
-                    <td className="px-4 py-3 text-right space-x-2">
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {l.start_date === l.end_date ? formatDate(l.start_date) : `${formatDate(l.start_date)} to ${formatDate(l.end_date)}`}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      {(l.leave_type || '').toLowerCase().includes('half') ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">Half Day</span>
+                      ) : (l.leave_type || '').toLowerCase().includes('permission') ? (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-50 text-cyan-700 border border-cyan-200">Permission</span>
+                      ) : (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-50 text-purple-700 border border-purple-200">Full Day Leave</span>
+                      )}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700 max-w-xs">{l.reason}</td>
+                    <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
                       <button
-                        onClick={() => handleReview(c.id, 'approved')}
-                        disabled={actionLoading === c.id}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer"
+                        onClick={() => handleReviewLeave(l.id, 'approved')}
+                        disabled={actionLoading === `leave-${l.id}`}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                        title="Approve leave/permission"
                       >
                         <Check className="h-3.5 w-3.5" />
                         <span>Approve</span>
                       </button>
                       <button
-                        onClick={() => handleReview(c.id, 'rejected')}
-                        disabled={actionLoading === c.id}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer"
+                        onClick={() => handleReviewLeave(l.id, 'rejected')}
+                        disabled={actionLoading === `leave-${l.id}`}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                        title="Reject request"
                       >
                         <X className="h-3.5 w-3.5" />
                         <span>Reject</span>
+                      </button>
+                      <button
+                        onClick={() => handleDeleteRequest('leave', l.id)}
+                        className="inline-flex items-center p-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                        title="Delete request"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+
+                {/* 2. Pending Punch Corrections */}
+                {corrections.map((c) => (
+                  <tr key={`corr-${c.id}`} className="bg-white/60 hover:bg-white transition-colors">
+                    <td className="px-4 py-3 font-bold text-slate-900">
+                      {c.employee_name || 'Staff Member'}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">{formatDate(c.target_date)}</td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200 capitalize">
+                        Punch: {c.request_type.replace('_', ' ')}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-slate-700 max-w-xs">{c.reason}</td>
+                    <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
+                      <button
+                        onClick={() => handleReviewCorrection(c.id, 'approved')}
+                        disabled={actionLoading === `corr-${c.id}`}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                      >
+                        <Check className="h-3.5 w-3.5" />
+                        <span>Approve</span>
+                      </button>
+                      <button
+                        onClick={() => handleReviewCorrection(c.id, 'rejected')}
+                        disabled={actionLoading === `corr-${c.id}`}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer disabled:opacity-50"
+                      >
+                        <X className="h-3.5 w-3.5" />
+                        <span>Reject</span>
+                      </button>
+                      <button
+                        onClick={() => handleDeleteRequest('correction', c.id)}
+                        className="inline-flex items-center p-1.5 rounded-lg border border-slate-200 hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors cursor-pointer"
+                        title="Delete request"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </td>
                   </tr>

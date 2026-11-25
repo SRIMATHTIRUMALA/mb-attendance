@@ -320,3 +320,28 @@ def test_rule_16_reset_password(client):
     )
     assert res_ok.status_code == 200
     assert res_ok.json()["status"] == "success"
+
+# Rule 17: Leave and Permission requests can be submitted and approved
+def test_rule_17_leave_and_permission_workflow(client, emp1_token, admin_token):
+    # Employee applies for a half day
+    res_req = client.post(
+        "/api/requests/leave",
+        headers={"Authorization": f"Bearer {emp1_token}"},
+        json={
+            "leave_type": "half_day_morning",
+            "start_date": "2026-11-26",
+            "end_date": "2026-11-26",
+            "reason": "Personal doctor appointment"
+        }
+    )
+    assert res_req.status_code == 200
+    leave_id = res_req.json()["id"]
+
+    # Admin reviews and approves
+    res_appr = client.patch(
+        f"/api/requests/leave/{leave_id}/review",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"status": "approved", "review_notes": "Approved by Sir"}
+    )
+    assert res_appr.status_code == 200
+    assert res_appr.json()["request_status"] == "approved"
