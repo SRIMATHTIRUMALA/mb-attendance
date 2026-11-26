@@ -23,6 +23,15 @@ class ResetPasswordRequest(BaseModel):
     employee_id: Optional[str] = None
     new_password: str
 
+class ChangePasswordRequest(BaseModel):
+    current_password: Optional[str] = None
+    new_password: str
+    confirm_password: Optional[str] = None
+
+class UpdateProfileRequest(BaseModel):
+    full_name: Optional[str] = None
+    phone: Optional[str] = None
+
 class RegisterRequest(BaseModel):
     full_name: str
     email: EmailStr

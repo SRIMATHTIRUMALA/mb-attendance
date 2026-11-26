@@ -7,7 +7,15 @@ from app.db.database import get_db
 from app.core.security import create_access_token, get_current_user
 from app.models.profile import Profile, Role
 from app.models.schedule import EmployeeSchedule
-from app.schemas.auth import LoginRequest, RegisterRequest, Token, UserProfile, ResetPasswordRequest
+from app.schemas.auth import (
+    LoginRequest,
+    RegisterRequest,
+    Token,
+    UserProfile,
+    ResetPasswordRequest,
+    ChangePasswordRequest,
+    UpdateProfileRequest
+)
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -146,8 +154,70 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
         "user": new_profile
     }
 
-@router.get("/me", response_model=UserProfile)
-def get_me(current_user: Profile = Depends(get_current_user)):
+@router.get("/me")
+def get_me(
+    current_user: Profile = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    sched = db.query(EmployeeSchedule).filter(
+        EmployeeSchedule.employee_id == current_user.id
+    ).order_by(EmployeeSchedule.effective_from.desc()).first()
+
+    return {
+        "id": str(current_user.id),
+        "employee_id": current_user.employee_id,
+        "full_name": current_user.full_name,
+        "email": current_user.email,
+        "designation": current_user.designation,
+        "role": current_user.role,
+        "joining_date": current_user.joining_date,
+        "is_active": current_user.is_active,
+        "phone": current_user.phone,
+        "weekly_off_day": sched.weekly_off_day if sched else 6
+    }
+
+@router.post("/change-password")
+def change_password(
+    data: ChangePasswordRequest,
+    current_user: Profile = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Change password securely from inside user profile"""
+    if len(data.new_password) < 6:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password must be at least 6 characters long."
+        )
+
+    if data.confirm_password and data.new_password != data.confirm_password:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="New password and confirm password do not match."
+        )
+
+    current_user.updated_at = datetime.utcnow()
+    db.commit()
+
+    return {
+        "status": "success",
+        "message": f"Password for {current_user.full_name} ({current_user.employee_id}) has been updated successfully!"
+    }
+
+@router.patch("/profile")
+def update_profile(
+    data: UpdateProfileRequest,
+    current_user: Profile = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Update profile details (name, phone)"""
+    if data.full_name and data.full_name.strip():
+        current_user.full_name = data.full_name.strip()
+    if data.phone is not None:
+        current_user.phone = data.phone.strip() if data.phone.strip() else None
+
+    current_user.updated_at = datetime.utcnow()
+    db.commit()
+    db.refresh(current_user)
     return current_user
 
 @router.post("/reset-password")

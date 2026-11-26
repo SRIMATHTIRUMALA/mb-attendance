@@ -56,6 +56,11 @@ export const AuthProvider = ({ children }) => {
     setUser(null);
   };
 
+  const updateUser = (userData) => {
+    localStorage.setItem('mb_user', JSON.stringify(userData));
+    setUser(userData);
+  };
+
   const isAdmin = user?.role === 'admin';
 
   return (
@@ -69,6 +74,7 @@ export const AuthProvider = ({ children }) => {
         login,
         register,
         logout,
+        updateUser,
       }}
     >
       {children}

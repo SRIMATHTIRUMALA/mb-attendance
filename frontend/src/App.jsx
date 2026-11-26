@@ -10,6 +10,7 @@ import WeeklySheet from './pages/WeeklySheet';
 import AttendanceHistory from './pages/AttendanceHistory';
 import WeeklySchedule from './pages/WeeklySchedule';
 import Requests from './pages/Requests';
+import Profile from './pages/Profile';
 
 // Admin Pages
 import AdminDashboard from './pages/admin/AdminDashboard';
@@ -65,6 +66,9 @@ export const App = () => {
           >
             {/* Root / Dashboard */}
             <Route index element={<RootRedirect />} />
+
+            {/* Shared Profile & Password Route */}
+            <Route path="profile" element={<Profile />} />
 
             {/* Employee Views (Admin redirected to /admin) */}
             <Route path="work" element={<EmployeeOnlyRoute><DailyWork /></EmployeeOnlyRoute>} />

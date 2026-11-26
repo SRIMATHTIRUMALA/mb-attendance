@@ -41,15 +41,17 @@ export const Navbar = () => {
 
         {/* User Role Tag */}
         <div className="flex items-center gap-3">
-          <span
-            className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+          <Link
+            to="/profile"
+            title="View Profile & Change Password"
+            className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider hover:opacity-85 transition-opacity cursor-pointer ${
               isAdmin
                 ? 'bg-amber-100 text-amber-800 border border-amber-300'
-                : 'bg-slate-100 text-slate-700'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
             {isAdmin ? 'Admin (Sir)' : user?.employee_id || 'Employee'}
-          </span>
+          </Link>
 
           <button
             onClick={logout}

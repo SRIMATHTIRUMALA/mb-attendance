@@ -11,7 +11,8 @@ import {
   Users,
   ShieldCheck,
   ClipboardList,
-  Table
+  Table,
+  KeyRound
 } from 'lucide-react';
 
 export const Sidebar = () => {
@@ -23,6 +24,7 @@ export const Sidebar = () => {
     { to: '/weekly-sheet', label: 'Weekly Sheet (Saturday)', icon: Table },
     { to: '/attendance-history', label: 'Attendance History', icon: Calendar },
     { to: '/requests', label: 'Leaves & Permissions', icon: CalendarCheck },
+    { to: '/profile', label: 'My Profile & Password', icon: KeyRound },
   ];
 
   const adminLinks = [
@@ -30,6 +32,7 @@ export const Sidebar = () => {
     { to: '/admin/employees', label: 'Employee Management', icon: Users },
     { to: '/admin/attendance', label: 'Attendance Review', icon: Clock },
     { to: '/admin/weekly-sheets', label: 'Employee Weekly Sheets', icon: Table },
+    { to: '/profile', label: 'My Profile & Password', icon: KeyRound },
   ];
 
   const linkClass = ({ isActive }) =>
@@ -87,15 +90,19 @@ export const Sidebar = () => {
       </div>
 
       <div className="p-4 border-t border-slate-100 bg-slate-50/50">
-        <div className="flex items-center gap-3">
-          <div className="h-9 w-9 rounded-full bg-slate-200 text-slate-700 font-bold flex items-center justify-center text-sm">
+        <NavLink
+          to="/profile"
+          className="flex items-center gap-3 p-1.5 rounded-2xl hover:bg-white hover:shadow-xs border border-transparent hover:border-slate-200 transition-all cursor-pointer group"
+          title="Click to view Profile & Change Password"
+        >
+          <div className="h-9 w-9 rounded-full bg-solar-100 text-solar-800 font-bold flex items-center justify-center text-sm group-hover:bg-solar-500 group-hover:text-white transition-colors">
             {user?.full_name ? user.full_name[0] : 'U'}
           </div>
-          <div className="overflow-hidden">
-            <p className="text-xs font-bold text-slate-900 truncate">{user?.full_name}</p>
-            <p className="text-[11px] text-slate-500 truncate">{user?.designation}</p>
+          <div className="overflow-hidden flex-1">
+            <p className="text-xs font-bold text-slate-900 truncate group-hover:text-solar-700">{user?.full_name}</p>
+            <p className="text-[11px] text-slate-500 truncate">{user?.designation || (isAdmin ? 'Admin (Sir)' : 'Staff')}</p>
           </div>
-        </div>
+        </NavLink>
       </div>
     </aside>
   );
