@@ -319,6 +319,8 @@ def generate_weekly_excel_report(db: Session, employee: Profile, start_date: dat
     blue_header_fill = PatternFill(start_color="2B579A", end_color="2B579A", fill_type="solid") # Header blue
     lunch_fill = PatternFill(start_color="F3E8FF", end_color="F3E8FF", fill_type="solid") # Purple-ish lunch break
     off_fill = PatternFill(start_color="F1F5F9", end_color="F1F5F9", fill_type="solid") # Slate week off
+    leave_fill = PatternFill(start_color="EDE9FE", end_color="EDE9FE", fill_type="solid") # Soft purple leave fill
+    leave_font = Font(name="Calibri", size=10, bold=True, color="5B21B6")
 
     thin_border = Border(
         left=Side(style='thin', color='B0C4DE'),
@@ -385,12 +387,23 @@ def generate_weekly_excel_report(db: Session, employee: Profile, start_date: dat
         ws.cell(row=current_row, column=1).alignment = Alignment(horizontal="center", vertical="center")
         ws.cell(row=current_row, column=1).border = thin_border
 
+        is_on_leave = "leave" in (day.get("attendance_status") or "").lower()
+
         if is_off:
             # Entire row marked WEEK OFF
             for col_idx in range(2, 11):
                 cell = ws.cell(row=current_row, column=col_idx, value="WEEK OFF" if col_idx == 6 else "")
                 cell.font = off_font
                 cell.fill = off_fill
+                cell.border = thin_border
+                cell.alignment = Alignment(horizontal="center", vertical="center")
+            ws.row_dimensions[current_row].height = 24
+        elif is_on_leave:
+            # Entire row marked APPROVED LEAVE
+            for col_idx in range(2, 11):
+                cell = ws.cell(row=current_row, column=col_idx, value="APPROVED LEAVE" if col_idx == 6 else "")
+                cell.font = leave_font
+                cell.fill = leave_fill
                 cell.border = thin_border
                 cell.alignment = Alignment(horizontal="center", vertical="center")
             ws.row_dimensions[current_row].height = 24
@@ -620,15 +633,28 @@ def generate_attendance_excel_report(db: Session, start_date: Optional[date] = N
             lunch_out_str = format_time_ist(latest_l.lunch_out_time)
             lunch_in_str = format_time_ist(latest_l.lunch_in_time)
 
+        status_norm = (r.status or "").lower()
+        if status_norm == "on_leave":
+            status_display = "ON LEAVE"
+            check_in_str = "--"
+            check_out_str = "--"
+            late_val = "--"
+        elif status_norm == "half_day":
+            status_display = "HALF DAY"
+            late_val = f"{r.late_minutes}m" if r.late_minutes > 0 else "0"
+        else:
+            status_display = r.status.replace("_", " ").upper()
+            late_val = f"{r.late_minutes}m" if r.late_minutes > 0 else "0"
+
         row_vals = [
             r.work_date.strftime("%Y-%m-%d"),
             emp_code,
             emp_name,
             emp_desig,
-            r.status.upper(),
+            status_display,
             check_in_str,
             check_out_str,
-            r.late_minutes,
+            late_val,
             lunch_out_str,
             lunch_in_str,
             float(r.work_hours or 0.0)
