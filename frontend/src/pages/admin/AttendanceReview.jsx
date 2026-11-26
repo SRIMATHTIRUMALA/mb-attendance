@@ -692,25 +692,25 @@ export const AttendanceReview = () => {
                   return (
                     <tr key={a.id} className="hover:bg-slate-50/80 transition-colors">
                       {/* Employee Column with Avatar */}
-                      <td className="px-5 py-3.5">
+                      <td className="px-5 py-3.5 whitespace-nowrap min-w-[200px]">
                         <div className="flex items-center gap-3">
                           <div
                             className={`h-8 w-8 rounded-full border flex items-center justify-center font-bold text-xs shrink-0 ${avatarColor}`}
                           >
                             {initials}
                           </div>
-                          <div>
+                          <div className="min-w-0">
                             <div className="font-bold text-slate-900 text-xs">
                               {a.employee_name || 'Staff Member'}
                             </div>
-                            <div className="flex items-center gap-2 text-[11px] text-slate-400 mt-0.5">
-                              <span className="font-mono font-bold text-slate-500">
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-400 mt-0.5 whitespace-nowrap">
+                              <span className="font-mono font-bold text-slate-600 shrink-0">
                                 {a.employee_code || 'MB-EMP'}
                               </span>
                               {a.designation && (
                                 <>
-                                  <span>•</span>
-                                  <span className="truncate max-w-[130px]">{a.designation}</span>
+                                  <span className="text-slate-300">•</span>
+                                  <span className="text-slate-500 font-medium">{a.designation}</span>
                                 </>
                               )}
                             </div>

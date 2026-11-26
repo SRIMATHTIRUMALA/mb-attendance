@@ -103,7 +103,7 @@ export const Requests = () => {
         await createCorrectionRequest({
           request_type: correctionType,
           target_date: startDate,
-          requested_time: actualTime ? `${startDate}T${actualTime}:00` : null,
+          requested_time: actualTime ? `${startDate}T${actualTime}:00+05:30` : null,
           reason: reason.trim(),
         });
         setSubmitMsg('Punch correction submitted to Sir for review!');

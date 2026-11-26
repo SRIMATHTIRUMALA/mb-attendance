@@ -252,32 +252,51 @@ def review_correction_request(
             AttendanceRecord.work_date == req.target_date
         ).first()
 
-        req_time = req.requested_time or datetime.combine(req.target_date, time(9, 0)).replace(tzinfo=IST)
+        # Ensure req_time is properly localized to Asia/Kolkata (IST)
+        if req.requested_time:
+            if req.requested_time.tzinfo is None:
+                req_time = req.requested_time.replace(tzinfo=IST)
+            else:
+                req_time = req.requested_time.astimezone(IST)
+        else:
+            req_time = datetime.combine(req.target_date, time(9, 0)).replace(tzinfo=IST)
 
         if req.request_type == "check_in":
+            # Calculate punctuality against standard 9:00 AM IST office timing
+            work_start = time(9, 0)
+            req_time_val = req_time.time()
+            if req_time_val > work_start:
+                today_start = datetime.combine(req.target_date, work_start).replace(tzinfo=IST)
+                diff = req_time - today_start
+                late_min = max(0, int(diff.total_seconds() // 60))
+                att_status = "late"
+            else:
+                late_min = 0
+                att_status = "present"
+
             if not rec:
                 rec = AttendanceRecord(
                     employee_id=req.employee_id,
                     work_date=req.target_date,
                     check_in_time=req_time,
-                    status="present",
-                    late_minutes=0,
+                    status=att_status,
+                    late_minutes=late_min,
                     check_in_mode="correction_approved"
                 )
                 db.add(rec)
             else:
                 rec.check_in_time = req_time
-                rec.status = "present"
-                rec.late_minutes = 0
+                rec.status = att_status
+                rec.late_minutes = late_min
                 rec.check_in_mode = "correction_approved"
         elif req.request_type == "check_out":
             if rec:
                 rec.check_out_time = req_time
                 rec.check_out_mode = "correction_approved"
                 if rec.check_in_time:
-                    cin = rec.check_in_time.replace(tzinfo=IST) if rec.check_in_time.tzinfo is None else rec.check_in_time
+                    cin = rec.check_in_time.astimezone(IST) if rec.check_in_time.tzinfo else rec.check_in_time.replace(tzinfo=IST)
                     diff_hours = (req_time - cin).total_seconds() / 3600.0
-                    rec.work_hours = Decimal(str(round(diff_hours, 2)))
+                    rec.work_hours = Decimal(str(round(max(0.0, diff_hours), 2)))
         elif req.request_type == "schedule_change" and req.requested_off_day is not None:
             # Add schedule override for date
             override = ScheduleOverride(
