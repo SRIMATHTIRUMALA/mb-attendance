@@ -476,21 +476,23 @@ export const AttendanceReview = () => {
             </div>
           </div>
 
-          {/* Month Info Ribbon */}
+          {/* Cycle Info Ribbon */}
           <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2">
               <span className="font-bold text-slate-800">
-                Attendance Period:
+                Attendance Cycle:
               </span>
               <span className="font-mono font-bold text-slate-900 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">
                 {cycleData?.cycle_label || 'Calculating...'}
               </span>
               <span className="text-slate-500 font-semibold">
-                ({cycleData?.total_days || 0} days in month)
+                ({cycleData?.total_days || 0} total days in cycle)
               </span>
             </div>
             <div className="text-slate-500">
-              Showing active <strong>{cycleType === 'intern' ? 'interns' : 'employees'}</strong> for the selected month.
+              {cycleType === 'intern'
+                ? 'Intern Timeline: 15th of prev month to 14th of selected month'
+                : 'Employee Timeline: 21st of prev month to 20th of selected month'}
             </div>
           </div>
 
@@ -502,7 +504,7 @@ export const AttendanceReview = () => {
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
                     <th className="px-5 py-3.5">Staff Member</th>
                     <th className="px-5 py-3.5">Designation</th>
-                    <th className="px-5 py-3.5 text-center">Month Days</th>
+                    <th className="px-5 py-3.5 text-center">Cycle Days</th>
                     <th className="px-5 py-3.5 text-center">Present</th>
                     <th className="px-5 py-3.5 text-center">Weekly Off</th>
                     <th className="px-5 py-3.5 text-center">Approved Leaves</th>
@@ -1100,7 +1102,7 @@ export const AttendanceReview = () => {
             {/* 5 Metric Badges */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-4 bg-slate-50 border-b border-slate-100 text-center">
               <div className="bg-white p-2.5 rounded-xl border border-slate-200">
-                <div className="text-[10px] font-bold text-slate-400 uppercase">Month Days</div>
+                <div className="text-[10px] font-bold text-slate-400 uppercase">Cycle Days</div>
                 <div className="text-base font-black text-slate-900 mt-0.5">{selectedStaffDetail.total_days}</div>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-emerald-200">
