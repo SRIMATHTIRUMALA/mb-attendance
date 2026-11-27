@@ -332,10 +332,17 @@ def download_cycle_excel(
         data = calculate_employee_cycle_data(db, emp, start_date, end_date)
         staff_results.append(data)
 
-    cycle_title = f"{staff_type.capitalize()} Attendance Report ({start_date.strftime('%d %b')} - {end_date.strftime('%d %b %Y')})"
+    if employee_id and len(staff_results) == 1:
+        emp_name_clean = staff_results[0]['full_name'].replace(' ', '_')
+        code = staff_results[0]['employee_code']
+        cycle_title = f"{staff_results[0]['full_name']} ({code}) Attendance ({start_date.strftime('%d %b')} - {end_date.strftime('%d %b %Y')})"
+        filename = f"{emp_name_clean}_{code}_Attendance_{start_date.strftime('%Y%m%d')}_{end_date.strftime('%Y%m%d')}.xlsx"
+    else:
+        cycle_title = f"{staff_type.capitalize()} Attendance Report ({start_date.strftime('%d %b')} - {end_date.strftime('%d %b %Y')})"
+        filename = f"MB_Solar_Hub_{staff_type.capitalize()}_Attendance_{start_date.strftime('%Y%m%d')}_{end_date.strftime('%Y%m%d')}.xlsx"
+
     stream = generate_cycle_attendance_excel(staff_results, cycle_title, start_date, end_date)
 
-    filename = f"MB_Solar_Hub_{staff_type.capitalize()}_Attendance_{start_date.strftime('%Y%m%d')}_{end_date.strftime('%Y%m%d')}.xlsx"
     return StreamingResponse(
         stream,
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
