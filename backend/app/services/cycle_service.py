@@ -122,7 +122,10 @@ def calculate_employee_cycle_data(
     late_dates_list = []
 
     curr_date = start_date
+    joining_date = employee.joining_date or date.today()
+
     while curr_date <= end_date:
+        is_pre_joining = (curr_date < joining_date)
         is_off = (curr_date.weekday() == weekly_off_day)
         is_leave = (curr_date in leave_dates)
         att = att_by_date.get(curr_date)
@@ -134,7 +137,10 @@ def calculate_employee_cycle_data(
         late_mins = 0
         remarks = "Upcoming"
 
-        if is_future:
+        if is_pre_joining:
+            status_label = "not_joined"
+            remarks = f"Not Joined Yet (Joined {joining_date.strftime('%d %b %Y')})"
+        elif is_future:
             status_label = "upcoming"
             remarks = "Upcoming Date"
         elif att and att.status == "on_leave":

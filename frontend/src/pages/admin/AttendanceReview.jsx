@@ -89,12 +89,20 @@ export const AttendanceReview = () => {
   // -------------------------------------------------------------
   // MONTHLY ATTENDANCE CYCLE STATE
   // -------------------------------------------------------------
-  const [cycleType, setCycleType] = useState('employee'); // 'employee' (21st-20th) | 'intern' (15th-14th)
+  const [cycleType, setCycleType] = useState('employee');
   const [cycleMonth, setCycleMonth] = useState(() => {
     const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    return `${y}-${m}`;
+    let y = d.getFullYear();
+    let m = d.getMonth() + 1;
+    // If today is on or past the 21st, the active cycle belongs to next month (e.g. Nov 21 - Dec 20 is December cycle)
+    if (d.getDate() >= 21) {
+      m += 1;
+      if (m > 12) {
+        m = 1;
+        y += 1;
+      }
+    }
+    return `${y}-${String(m).padStart(2, '0')}`;
   });
   const [cycleData, setCycleData] = useState(null);
   const [cycleLoading, setCycleLoading] = useState(false);
@@ -1150,6 +1158,7 @@ export const AttendanceReview = () => {
                     <th className="px-3.5 py-2.5">Check In</th>
                     <th className="px-3.5 py-2.5">Check Out</th>
                     <th className="px-3.5 py-2.5">Late Delay</th>
+                    <th className="px-3.5 py-2.5">Remarks</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -1170,10 +1179,12 @@ export const AttendanceReview = () => {
                               ? 'bg-slate-100 text-slate-600'
                               : d.status === 'upcoming'
                               ? 'bg-slate-50 text-slate-400'
+                              : d.status === 'not_joined'
+                              ? 'bg-slate-100 text-slate-400 font-semibold'
                               : 'bg-rose-100 text-rose-800 font-black'
                           }`}
                         >
-                          {d.status.replace('_', ' ')}
+                          {d.status === 'not_joined' ? 'Not Joined' : d.status.replace('_', ' ')}
                         </span>
                       </td>
                       <td className="px-3.5 py-2.5 font-mono text-slate-700">{d.check_in_time || '--'}</td>
@@ -1186,6 +1197,9 @@ export const AttendanceReview = () => {
                         ) : (
                           <span className="text-slate-400">--</span>
                         )}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-slate-600 text-[11px]">
+                        {d.remarks || '--'}
                       </td>
                     </tr>
                   ))}

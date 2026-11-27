@@ -255,6 +255,7 @@ def get_cycle_summary(
         start_date, end_date = get_active_cycle_for_today(staff_type, now)
 
     query = db.query(Profile).filter(Profile.is_active == True, Profile.role != "admin")
+    query = query.filter((Profile.joining_date <= end_date) | (Profile.joining_date == None))
     if current_user.role != "admin":
         query = query.filter(Profile.id == current_user.id)
     else:
@@ -310,6 +311,7 @@ def download_cycle_excel(
         start_date, end_date = get_active_cycle_for_today(staff_type, now)
 
     query = db.query(Profile).filter(Profile.is_active == True, Profile.role != "admin")
+    query = query.filter((Profile.joining_date <= end_date) | (Profile.joining_date == None))
     if current_user.role != "admin":
         query = query.filter(Profile.id == current_user.id)
     else:
