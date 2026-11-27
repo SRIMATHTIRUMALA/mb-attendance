@@ -59,6 +59,26 @@ export const downloadReportPdf = async (params = {}) => {
   link.remove();
 };
 
+export const getCycleSummary = async (params = {}) => {
+  const res = await api.get('/reports/cycle-summary', { params });
+  return res.data;
+};
+
+export const downloadCycleExcel = async (params = {}) => {
+  const res = await api.get('/reports/download/cycle-excel', {
+    params,
+    responseType: 'blob',
+  });
+  const url = window.URL.createObjectURL(new Blob([res.data]));
+  const link = document.createElement('a');
+  link.href = url;
+  const staffType = params.staff_type || 'staff';
+  link.setAttribute('download', `MB_Solar_Hub_${staffType}_Cycle_Attendance.xlsx`);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+};
+
 export const triggerManagementDigest = async (reportType = 'daily') => {
   const res = await api.post(`/reports/trigger-digest?report_type=${reportType}`);
   return res.data;

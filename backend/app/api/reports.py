@@ -18,6 +18,12 @@ from app.services.report_service import (
     generate_attendance_excel_report,
     generate_pdf_report
 )
+from app.services.cycle_service import (
+    get_cycle_bounds,
+    get_active_cycle_for_today,
+    calculate_employee_cycle_data,
+    generate_cycle_attendance_excel
+)
 from app.services.email_service import trigger_scheduled_management_report
 from app.services.schedule_service import get_now_ist, check_day_status
 
@@ -222,3 +228,116 @@ def trigger_digest(
     """Admin triggers scheduled email digest to Sir"""
     res = trigger_scheduled_management_report(db, report_type=report_type)
     return res
+
+@router.get("/cycle-summary")
+def get_cycle_summary(
+    staff_type: str = Query("employee"), # 'employee' or 'intern'
+    month_str: Optional[str] = Query(None), # 'YYYY-MM'
+    employee_id: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(get_current_user)
+):
+    """
+    Returns cycle attendance records for Sir (or individual employee).
+    - Employees: 21st of prev month to 20th of current month
+    - Interns: 15th of prev month to 14th of current month
+    """
+    now = get_now_ist().date()
+    if month_str:
+        try:
+            parts = month_str.split("-")
+            year = int(parts[0])
+            month = int(parts[1])
+            start_date, end_date = get_cycle_bounds(staff_type, year, month)
+        except Exception:
+            start_date, end_date = get_active_cycle_for_today(staff_type, now)
+    else:
+        start_date, end_date = get_active_cycle_for_today(staff_type, now)
+
+    query = db.query(Profile).filter(Profile.is_active == True, Profile.role != "admin")
+    if current_user.role != "admin":
+        query = query.filter(Profile.id == current_user.id)
+    else:
+        if employee_id:
+            query = query.filter(Profile.id == employee_id)
+        elif staff_type:
+            target_type = staff_type.lower()
+            if target_type == "intern":
+                query = query.filter(Profile.employment_type == "intern")
+            else:
+                query = query.filter(
+                    (Profile.employment_type == "employee") |
+                    (Profile.employment_type == None) |
+                    (Profile.employment_type == "job_holder")
+                )
+
+    employees = query.order_by(Profile.employee_id).all()
+    staff_results = []
+    for emp in employees:
+        data = calculate_employee_cycle_data(db, emp, start_date, end_date)
+        staff_results.append(data)
+
+    return {
+        "staff_type": staff_type,
+        "cycle_start": start_date.isoformat(),
+        "cycle_end": end_date.isoformat(),
+        "cycle_label": f"{start_date.strftime('%d %b %Y')} to {end_date.strftime('%d %b %Y')}",
+        "total_days": (end_date - start_date).days + 1,
+        "staff": staff_results
+    }
+
+@router.get("/download/cycle-excel")
+def download_cycle_excel(
+    staff_type: str = Query("employee"),
+    month_str: Optional[str] = Query(None),
+    employee_id: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(get_current_user)
+):
+    """
+    Downloads executive Excel sheet for the selected cycle.
+    """
+    now = get_now_ist().date()
+    if month_str:
+        try:
+            parts = month_str.split("-")
+            year = int(parts[0])
+            month = int(parts[1])
+            start_date, end_date = get_cycle_bounds(staff_type, year, month)
+        except Exception:
+            start_date, end_date = get_active_cycle_for_today(staff_type, now)
+    else:
+        start_date, end_date = get_active_cycle_for_today(staff_type, now)
+
+    query = db.query(Profile).filter(Profile.is_active == True, Profile.role != "admin")
+    if current_user.role != "admin":
+        query = query.filter(Profile.id == current_user.id)
+    else:
+        if employee_id:
+            query = query.filter(Profile.id == employee_id)
+        elif staff_type:
+            target_type = staff_type.lower()
+            if target_type == "intern":
+                query = query.filter(Profile.employment_type == "intern")
+            else:
+                query = query.filter(
+                    (Profile.employment_type == "employee") |
+                    (Profile.employment_type == None) |
+                    (Profile.employment_type == "job_holder")
+                )
+
+    employees = query.order_by(Profile.employee_id).all()
+    staff_results = []
+    for emp in employees:
+        data = calculate_employee_cycle_data(db, emp, start_date, end_date)
+        staff_results.append(data)
+
+    cycle_title = f"{staff_type.capitalize()} Attendance Report ({start_date.strftime('%d %b')} - {end_date.strftime('%d %b %Y')})"
+    stream = generate_cycle_attendance_excel(staff_results, cycle_title, start_date, end_date)
+
+    filename = f"MB_Solar_Hub_{staff_type.capitalize()}_Attendance_{start_date.strftime('%Y%m%d')}_{end_date.strftime('%Y%m%d')}.xlsx"
+    return StreamingResponse(
+        stream,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )

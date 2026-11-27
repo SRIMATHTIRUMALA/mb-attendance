@@ -9,6 +9,7 @@ class EmployeeBase(BaseModel):
     email: EmailStr
     designation: str
     role: str = "employee" # 'admin' or 'employee'
+    employment_type: str = "employee" # 'employee' (21st-20th) or 'intern' (15th-14th)
     joining_date: Optional[date] = None
     is_active: bool = True
     phone: Optional[str] = None
@@ -21,6 +22,7 @@ class EmployeeUpdate(BaseModel):
     full_name: Optional[str] = None
     designation: Optional[str] = None
     role: Optional[str] = None
+    employment_type: Optional[str] = None
     is_active: Optional[bool] = None
     phone: Optional[str] = None
     weekly_off_day: Optional[int] = None
@@ -52,6 +54,7 @@ class EmployeeResponse(BaseModel):
     email: str
     designation: str
     role: str
+    employment_type: str = "employee"
     joining_date: date
     is_active: bool
     phone: Optional[str] = None

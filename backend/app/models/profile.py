@@ -23,6 +23,7 @@ class Profile(Base):
     email = Column(String(255), unique=True, nullable=False, index=True)
     designation = Column(String(255), nullable=False) # e.g. Business Analyst (NO mandatory department field)
     role = Column(String(50), nullable=False, default="employee") # 'admin' or 'employee'
+    employment_type = Column(String(50), nullable=False, default="employee") # 'employee' (21st-20th) or 'intern' (15th-14th)
     joining_date = Column(Date, nullable=False, default=date.today)
     is_active = Column(Boolean, nullable=False, default=True)
     phone = Column(String(50), nullable=True)

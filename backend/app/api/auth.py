@@ -170,6 +170,7 @@ def get_me(
         "email": current_user.email,
         "designation": current_user.designation,
         "role": current_user.role,
+        "employment_type": current_user.employment_type or "employee",
         "joining_date": current_user.joining_date,
         "is_active": current_user.is_active,
         "phone": current_user.phone,

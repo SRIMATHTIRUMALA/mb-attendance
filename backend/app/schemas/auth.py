@@ -49,6 +49,7 @@ class UserProfile(BaseModel):
     email: str
     designation: str
     role: str
+    employment_type: str = "employee"
     joining_date: date
     is_active: bool
     phone: Optional[str] = None

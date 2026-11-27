@@ -29,6 +29,7 @@ def list_employees(
             email=emp.email,
             designation=emp.designation,
             role=emp.role,
+            employment_type=emp.employment_type or "employee",
             joining_date=emp.joining_date,
             is_active=emp.is_active,
             phone=emp.phone,
@@ -63,6 +64,7 @@ def create_employee(
         email=payload.email.strip().lower(),
         designation=payload.designation.strip(),
         role=payload.role,
+        employment_type=payload.employment_type or "employee",
         joining_date=payload.joining_date or date.today(),
         is_active=payload.is_active,
         phone=payload.phone
@@ -88,6 +90,7 @@ def create_employee(
         email=new_emp.email,
         designation=new_emp.designation,
         role=new_emp.role,
+        employment_type=new_emp.employment_type or "job_holder",
         joining_date=new_emp.joining_date,
         is_active=new_emp.is_active,
         phone=new_emp.phone,
@@ -120,6 +123,7 @@ def get_employee(
         email=emp.email,
         designation=emp.designation,
         role=emp.role,
+        employment_type=emp.employment_type or "employee",
         joining_date=emp.joining_date,
         is_active=emp.is_active,
         phone=emp.phone,
@@ -144,6 +148,8 @@ def update_employee(
         emp.designation = payload.designation.strip()
     if payload.role is not None:
         emp.role = payload.role
+    if payload.employment_type is not None:
+        emp.employment_type = payload.employment_type
     if payload.is_active is not None:
         emp.is_active = payload.is_active
     if payload.phone is not None:
@@ -170,6 +176,7 @@ def update_employee(
         email=emp.email,
         designation=emp.designation,
         role=emp.role,
+        employment_type=emp.employment_type or "employee",
         joining_date=emp.joining_date,
         is_active=emp.is_active,
         phone=emp.phone,

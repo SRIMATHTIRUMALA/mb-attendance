@@ -110,10 +110,11 @@ export const EmployeeDashboard = () => {
             MB Solar Hub Portal
           </span>
           <h1 className="text-2xl font-black mt-2">
-            Welcome back, {user?.full_name}!
+            Welcome back, {user?.full_name} ({user?.employment_type === 'intern' ? 'Intern' : 'Employee'})!
           </h1>
           <p className="text-xs text-slate-300 mt-1">
             Designation: <span className="font-semibold text-white">{user?.designation}</span> &nbsp;|&nbsp; ID: {user?.employee_id}
+            &nbsp;|&nbsp; Cycle: <span className="font-bold text-solar-400">{user?.employment_type === 'intern' ? '15th of prev month to 14th of current month' : '21st of prev month to 20th of current month'}</span>
           </p>
         </div>
 
