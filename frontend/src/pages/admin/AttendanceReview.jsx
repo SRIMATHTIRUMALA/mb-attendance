@@ -576,6 +576,14 @@ export const AttendanceReview = () => {
                           >
                             {emp.leave_count}
                           </span>
+                          {emp.leave_dates_str && emp.leave_dates_str !== 'None' && (
+                            <div
+                              className="text-[10px] text-purple-700 font-semibold mt-1 max-w-[120px] mx-auto truncate"
+                              title={`Approved Leave Dates: ${emp.leave_dates_str}`}
+                            >
+                              {emp.leave_dates_str}
+                            </div>
+                          )}
                         </td>
 
                         <td className="px-5 py-4 text-center">
@@ -601,6 +609,14 @@ export const AttendanceReview = () => {
                           >
                             {emp.absent_count}
                           </span>
+                          {emp.absent_dates_str && emp.absent_dates_str !== 'None' && (
+                            <div
+                              className="text-[10px] text-rose-600 font-medium mt-1 max-w-[130px] mx-auto truncate"
+                              title={`Absent Dates: ${emp.absent_dates_str}`}
+                            >
+                              {emp.absent_dates_str}
+                            </div>
+                          )}
                         </td>
 
                         <td className="px-5 py-4 text-right space-x-2 whitespace-nowrap">

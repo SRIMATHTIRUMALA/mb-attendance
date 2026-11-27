@@ -117,6 +117,10 @@ def calculate_employee_cycle_data(
     weekly_off_count = 0
     absent_count = 0
 
+    leave_dates_list = []
+    absent_dates_list = []
+    late_dates_list = []
+
     curr_date = start_date
     while curr_date <= end_date:
         is_off = (curr_date.weekday() == weekly_off_day)
@@ -128,15 +132,21 @@ def calculate_employee_cycle_data(
         check_in_str = None
         check_out_str = None
         late_mins = 0
+        remarks = "Upcoming"
 
         if is_future:
             status_label = "upcoming"
+            remarks = "Upcoming Date"
         elif att and att.status == "on_leave":
             status_label = "on_leave"
             leave_count += 1
+            leave_dates_list.append(curr_date.strftime("%d %b"))
+            remarks = "Approved Leave"
         elif is_leave:
             status_label = "on_leave"
             leave_count += 1
+            leave_dates_list.append(curr_date.strftime("%d %b"))
+            remarks = "Approved Leave"
         elif att and att.status in ["present", "late", "half_day"]:
             if att.status == "late":
                 status_label = "late"
@@ -144,12 +154,16 @@ def calculate_employee_cycle_data(
                 present_count += 1
                 late_mins = att.late_minutes or 0
                 late_minutes_total += late_mins
+                late_dates_list.append(f"{curr_date.strftime('%d %b')} (+{late_mins}m)")
+                remarks = f"Late Arrival (+{late_mins} mins)"
             elif att.status == "half_day":
                 status_label = "half_day"
                 present_count += 1
+                remarks = "Half Day Present"
             else:
                 status_label = "present"
                 present_count += 1
+                remarks = "Present On Time"
 
             if att.check_in_time:
                 check_in_str = att.check_in_time.strftime("%I:%M %p")
@@ -158,9 +172,12 @@ def calculate_employee_cycle_data(
         elif is_off:
             status_label = "weekly_off"
             weekly_off_count += 1
+            remarks = f"Weekly Off ({curr_date.strftime('%A')})"
         else:
             status_label = "absent"
             absent_count += 1
+            absent_dates_list.append(curr_date.strftime("%d %b"))
+            remarks = "Absent - No Punch Recorded"
 
         daily_records.append({
             "date": curr_date.isoformat(),
@@ -171,7 +188,8 @@ def calculate_employee_cycle_data(
             "check_out_time": check_out_str,
             "late_minutes": late_mins,
             "is_weekly_off": is_off,
-            "is_leave": is_leave
+            "is_leave": is_leave,
+            "remarks": remarks
         })
 
         curr_date += timedelta(days=1)
@@ -192,8 +210,13 @@ def calculate_employee_cycle_data(
         "late_count": late_count,
         "late_minutes_total": late_minutes_total,
         "leave_count": leave_count,
+        "leave_dates_str": ", ".join(leave_dates_list) if leave_dates_list else "None",
+        "leave_dates_list": leave_dates_list,
         "weekly_off_count": weekly_off_count,
         "absent_count": absent_count,
+        "absent_dates_str": ", ".join(absent_dates_list) if absent_dates_list else "None",
+        "absent_dates_list": absent_dates_list,
+        "late_dates_str": ", ".join(late_dates_list) if late_dates_list else "None",
         "daily_records": daily_records
     }
 
@@ -229,7 +252,7 @@ def generate_cycle_attendance_excel(
     border_cell = Border(left=border_thin, right=border_thin, top=border_thin, bottom=border_thin)
 
     # 1. Main Title Banner (Row 1-2)
-    ws.merge_cells("A1:L1")
+    ws.merge_cells("A1:N1")
     cell_title = ws["A1"]
     cell_title.value = f"MB SOLAR HUB — {cycle_title.upper()}"
     cell_title.font = font_title
@@ -237,7 +260,7 @@ def generate_cycle_attendance_excel(
     cell_title.alignment = Alignment(horizontal="center", vertical="center")
     ws.row_dimensions[1].height = 28
 
-    ws.merge_cells("A2:L2")
+    ws.merge_cells("A2:N2")
     cell_sub = ws["A2"]
     cell_sub.value = f"Attendance Cycle: {start_date.strftime('%d %B %Y')} to {end_date.strftime('%d %B %Y')} • Generated for Executive Review"
     cell_sub.font = font_subtitle
@@ -259,9 +282,11 @@ def generate_cycle_attendance_excel(
         "Present Days",
         "Weekly Offs",
         "Approved Leaves",
+        "Approved Leave Dates",
         "Late Days",
         "Late Delay (Mins)",
-        "Absent (No Punch)"
+        "Absent (No Punch)",
+        "Absent Dates"
     ]
 
     ws.row_dimensions[4].height = 24
@@ -275,7 +300,7 @@ def generate_cycle_attendance_excel(
     # Populate data rows
     row_idx = 5
     for s_no, emp in enumerate(staff_data_list, start=1):
-        ws.row_dimensions[row_idx].height = 20
+        ws.row_dimensions[row_idx].height = 22
         cat_label = "Intern" if emp.get("employment_type") == "intern" else "Employee"
 
         ws.cell(row=row_idx, column=1, value=s_no).alignment = Alignment(horizontal="center", vertical="center")
@@ -294,40 +319,54 @@ def generate_cycle_attendance_excel(
         # Weekly Off
         ws.cell(row=row_idx, column=8, value=emp.get("weekly_off_count", 0)).alignment = Alignment(horizontal="center", vertical="center")
 
-        # Leaves
+        # Leaves Count
         c_leave = ws.cell(row=row_idx, column=9, value=emp.get("leave_count", 0))
         c_leave.alignment = Alignment(horizontal="center", vertical="center")
         if emp.get("leave_count", 0) > 0:
             c_leave.fill = fill_purple
             c_leave.font = font_bold
 
+        # Approved Leave Dates
+        c_leave_dates = ws.cell(row=row_idx, column=10, value=emp.get("leave_dates_str", "None"))
+        c_leave_dates.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+        if emp.get("leave_count", 0) > 0:
+            c_leave_dates.fill = fill_purple
+            c_leave_dates.font = font_bold
+
         # Late Days
-        c_late = ws.cell(row=row_idx, column=10, value=emp.get("late_count", 0))
+        c_late = ws.cell(row=row_idx, column=11, value=emp.get("late_count", 0))
         c_late.alignment = Alignment(horizontal="center", vertical="center")
         if emp.get("late_count", 0) > 0:
             c_late.fill = fill_amber
             c_late.font = font_bold
 
         # Late Mins
-        ws.cell(row=row_idx, column=11, value=emp.get("late_minutes_total", 0)).alignment = Alignment(horizontal="center", vertical="center")
+        ws.cell(row=row_idx, column=12, value=emp.get("late_minutes_total", 0)).alignment = Alignment(horizontal="center", vertical="center")
 
-        # Absent
-        c_abs = ws.cell(row=row_idx, column=12, value=emp.get("absent_count", 0))
+        # Absent Count
+        c_abs = ws.cell(row=row_idx, column=13, value=emp.get("absent_count", 0))
         c_abs.alignment = Alignment(horizontal="center", vertical="center")
         if emp.get("absent_count", 0) > 0:
             c_abs.fill = fill_red
             c_abs.font = font_bold
 
+        # Absent Dates
+        c_abs_dates = ws.cell(row=row_idx, column=14, value=emp.get("absent_dates_str", "None"))
+        c_abs_dates.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
+        if emp.get("absent_count", 0) > 0:
+            c_abs_dates.fill = fill_red
+            c_abs_dates.font = font_bold
+
         # Apply borders and zebra striping for non-highlighted cells
-        for c in range(1, 13):
+        for c in range(1, 15):
             cell = ws.cell(row=row_idx, column=c)
             cell.border = border_cell
-            if c not in [7, 9, 10, 12] and row_idx % 2 == 0:
+            if c not in [7, 9, 10, 11, 13, 14] and row_idx % 2 == 0:
                 cell.fill = fill_zebra
 
         row_idx += 1
 
-    # Auto-adjust column widths
+    # Auto-adjust column widths for Sheet 1
     for col in ws.columns:
         max_len = 0
         col_letter = get_column_letter(col[0].column)
@@ -335,7 +374,109 @@ def generate_cycle_attendance_excel(
             val_str = str(cell.value or "")
             if len(val_str) > max_len and "\n" not in val_str:
                 max_len = len(val_str)
-        ws.column_dimensions[col_letter].width = max(max_len + 3, 11)
+        # Give generous width to dates columns (10 and 14)
+        if col_letter in ['J', 'N']:
+            ws.column_dimensions[col_letter].width = max(max_len + 3, 24)
+        else:
+            ws.column_dimensions[col_letter].width = max(max_len + 3, 11)
+
+    # -------------------------------------------------------------
+    # 2. Sheet 2: Daily Attendance Breakdown (Full Date-by-Date Log)
+    # -------------------------------------------------------------
+    ws_daily = wb.create_sheet(title="Daily Attendance Breakdown")
+
+    ws_daily.merge_cells("A1:J1")
+    t2 = ws_daily["A1"]
+    t2.value = f"MB SOLAR HUB — DETAILED DAILY ATTENDANCE BREAKDOWN"
+    t2.font = font_title
+    t2.fill = fill_banner
+    t2.alignment = Alignment(horizontal="center", vertical="center")
+    ws_daily.row_dimensions[1].height = 28
+
+    ws_daily.merge_cells("A2:J2")
+    sub2 = ws_daily["A2"]
+    sub2.value = f"Attendance Cycle: {start_date.strftime('%d %B %Y')} to {end_date.strftime('%d %B %Y')} • Generated for Executive Review"
+    sub2.font = font_subtitle
+    sub2.fill = fill_banner
+    sub2.alignment = Alignment(horizontal="center", vertical="center")
+    ws_daily.row_dimensions[2].height = 18
+
+    ws_daily.row_dimensions[3].height = 8
+
+    daily_headers = [
+        "S.No",
+        "Employee ID",
+        "Staff Name",
+        "Date",
+        "Day",
+        "Status",
+        "Check In",
+        "Check Out",
+        "Delay (Mins)",
+        "Remarks / Details"
+    ]
+
+    ws_daily.row_dimensions[4].height = 24
+    for col_idx, h in enumerate(daily_headers, start=1):
+        cell = ws_daily.cell(row=4, column=col_idx, value=h)
+        cell.font = font_header
+        cell.fill = fill_header
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+        cell.border = border_cell
+
+    d_row = 5
+    d_sno = 1
+    for emp in staff_data_list:
+        for d in emp.get("daily_records", []):
+            ws_daily.row_dimensions[d_row].height = 19
+            status = d.get("status", "")
+
+            ws_daily.cell(row=d_row, column=1, value=d_sno).alignment = Alignment(horizontal="center", vertical="center")
+            ws_daily.cell(row=d_row, column=2, value=emp.get("employee_code", "")).alignment = Alignment(horizontal="center", vertical="center")
+            ws_daily.cell(row=d_row, column=3, value=emp.get("full_name", "")).alignment = Alignment(horizontal="left", vertical="center")
+            ws_daily.cell(row=d_row, column=4, value=d.get("formatted_date", "")).alignment = Alignment(horizontal="center", vertical="center")
+            ws_daily.cell(row=d_row, column=5, value=d.get("day_name", "")).alignment = Alignment(horizontal="center", vertical="center")
+
+            # Status Cell with color coding
+            status_display = status.replace("_", " ").title()
+            c_st = ws_daily.cell(row=d_row, column=6, value=status_display)
+            c_st.alignment = Alignment(horizontal="center", vertical="center")
+            c_st.font = font_bold
+            if status == "present":
+                c_st.fill = fill_green
+            elif status == "late":
+                c_st.fill = fill_amber
+            elif status == "on_leave":
+                c_st.fill = fill_purple
+            elif status == "absent":
+                c_st.fill = fill_red
+
+            ws_daily.cell(row=d_row, column=7, value=d.get("check_in_time") or "--").alignment = Alignment(horizontal="center", vertical="center")
+            ws_daily.cell(row=d_row, column=8, value=d.get("check_out_time") or "--").alignment = Alignment(horizontal="center", vertical="center")
+
+            late_val = f"+{d['late_minutes']}m" if d.get("late_minutes", 0) > 0 else "--"
+            ws_daily.cell(row=d_row, column=9, value=late_val).alignment = Alignment(horizontal="center", vertical="center")
+
+            ws_daily.cell(row=d_row, column=10, value=d.get("remarks", "")).alignment = Alignment(horizontal="left", vertical="center")
+
+            for c in range(1, 11):
+                cell = ws_daily.cell(row=d_row, column=c)
+                cell.border = border_cell
+                if c != 6 and d_row % 2 == 0:
+                    cell.fill = fill_zebra
+
+            d_row += 1
+            d_sno += 1
+
+    # Auto-adjust column widths for Sheet 2
+    for col in ws_daily.columns:
+        max_len = 0
+        col_letter = get_column_letter(col[0].column)
+        for cell in col:
+            val_str = str(cell.value or "")
+            if len(val_str) > max_len and "\n" not in val_str:
+                max_len = len(val_str)
+        ws_daily.column_dimensions[col_letter].width = max(max_len + 3, 12)
 
     output = io.BytesIO()
     wb.save(output)
