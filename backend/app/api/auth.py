@@ -21,7 +21,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 @router.post("/login", response_model=Token)
 def login(creds: LoginRequest, db: Session = Depends(get_db)):
-    # 1. Check if database has any profiles. If not, auto-bootstrap the default Admin (Sir) and sample employees!
+    # 1. Check if database has any profiles. If not, auto-bootstrap the default Admin (Sir)
     profile_count = db.query(Profile).count()
     if profile_count == 0:
         bootstrap_admin = Profile(
@@ -34,23 +34,10 @@ def login(creds: LoginRequest, db: Session = Depends(get_db)):
             is_active=True
         )
         db.add(bootstrap_admin)
-
-        sample_employee = Profile(
-            employee_id="MB-001",
-            full_name="Rajesh Sharma",
-            email="rajesh@mbsolarhub.com",
-            designation="Business Analyst",
-            role="employee",
-            joining_date=date(2024, 2, 1),
-            is_active=True
-        )
-        db.add(sample_employee)
         db.commit()
 
-        # Add initial schedules (Sunday off = 6)
         sched_admin = EmployeeSchedule(employee_id=bootstrap_admin.id, weekly_off_day=6, effective_from=date(2024, 1, 1))
-        sched_emp = EmployeeSchedule(employee_id=sample_employee.id, weekly_off_day=6, effective_from=date(2024, 1, 1))
-        db.add_all([sched_admin, sched_emp])
+        db.add(sched_admin)
         db.commit()
 
     # Look up user by email
