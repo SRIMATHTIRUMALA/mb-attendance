@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { Logo } from '../components/common/Logo';
-import { UserPlus, AlertCircle, CheckCircle, ArrowLeft } from 'lucide-react';
+import { UserPlus, AlertCircle, CheckCircle, ArrowLeft, Briefcase, GraduationCap } from 'lucide-react';
 
 const WEEKDAYS = [
   { value: 6, label: 'Sunday (Standard Off)' },
@@ -30,6 +30,7 @@ export const Register = () => {
     email: '',
     employee_id: '',
     designation: 'Business Analyst',
+    employment_type: 'employee',
     phone: '',
     weekly_off_day: 6,
     password: '',
@@ -71,6 +72,7 @@ export const Register = () => {
         email: formData.email,
         employee_id: formData.employee_id.trim() || undefined,
         designation: formData.designation,
+        employment_type: formData.employment_type,
         phone: formData.phone.trim() || undefined,
         weekly_off_day: formData.weekly_off_day,
         password: formData.password,
@@ -95,11 +97,41 @@ export const Register = () => {
         <div className="flex flex-col items-center text-center mb-6">
           <Logo size="large" />
           <h2 className="text-xl font-black text-slate-800 mt-4 tracking-tight">
-            Employee Registration
+            {formData.employment_type === 'intern' ? 'Intern Registration' : 'Employee Registration'}
           </h2>
           <p className="text-xs text-slate-500 mt-1 font-medium">
-            Create your account to start logging daily attendance and work records
+            {formData.employment_type === 'intern'
+              ? 'Create your intern account • 15th of prev month to 14th of current month'
+              : 'Create your account • 21st of prev month to 20th of current month'}
           </p>
+        </div>
+
+        {/* Category Switch: Employee vs Intern */}
+        <div className="flex rounded-2xl bg-slate-100 p-1.5 border border-slate-200 mb-6 text-xs font-bold">
+          <button
+            type="button"
+            onClick={() => setFormData((prev) => ({ ...prev, employment_type: 'employee' }))}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl transition-all cursor-pointer ${
+              formData.employment_type === 'employee'
+                ? 'bg-white text-solar-900 shadow-sm font-black'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Briefcase className="h-4 w-4 text-solar-600" />
+            <span>Employee (21st–20th)</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setFormData((prev) => ({ ...prev, employment_type: 'intern' }))}
+            className={`flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl transition-all cursor-pointer ${
+              formData.employment_type === 'intern'
+                ? 'bg-white text-purple-900 shadow-sm font-black'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <GraduationCap className="h-4 w-4 text-purple-600" />
+            <span>Intern (15th–14th)</span>
+          </button>
         </div>
 
         {error && (
@@ -261,7 +293,9 @@ export const Register = () => {
             className="w-full mt-4 py-3.5 px-4 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-white font-bold text-sm shadow-lg shadow-amber-500/25 flex items-center justify-center gap-2 disabled:opacity-50 transition-all"
           >
             <UserPlus className="h-4 w-4" />
-            {loading ? 'Creating Account...' : 'Register as Employee'}
+            {loading
+              ? 'Creating Account...'
+              : `Register as ${formData.employment_type === 'intern' ? 'Intern' : 'Employee'}`}
           </button>
         </form>
 

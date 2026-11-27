@@ -38,6 +38,7 @@ class RegisterRequest(BaseModel):
     password: str
     employee_id: Optional[str] = None
     designation: str = "Business Analyst"
+    employment_type: str = "employee"  # 'employee' or 'intern'
     phone: Optional[str] = None
     weekly_off_day: int = 6  # 0=Monday, 6=Sunday
     joining_date: Optional[date] = None

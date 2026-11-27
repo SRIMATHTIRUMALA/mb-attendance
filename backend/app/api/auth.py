@@ -102,14 +102,14 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
                 detail=f"Employee ID '{emp_id}' is already assigned. Please choose another."
             )
     else:
-        # Auto-generate next employee ID: e.g. MB-003, MB-004...
+        # Auto-generate next employee ID: e.g. MB-003 or MB-INT-003 for intern
+        prefix = "MB-INT-" if (data.employment_type or "").lower() == "intern" else "MB-"
         total = db.query(Profile).count()
-        emp_id = f"MB-{str(total + 1).zfill(3)}"
-        # Check collision loop
         counter = total + 1
+        emp_id = f"{prefix}{str(counter).zfill(3)}"
         while db.query(Profile).filter(Profile.employee_id == emp_id).first():
             counter += 1
-            emp_id = f"MB-{str(counter).zfill(3)}"
+            emp_id = f"{prefix}{str(counter).zfill(3)}"
 
     # 3. Create Profile
     joining = data.joining_date or date.today()
@@ -120,6 +120,7 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
         email=data.email.lower().strip(),
         designation=data.designation.strip() if data.designation else "Business Analyst",
         role="employee",
+        employment_type=data.employment_type or "employee",
         joining_date=joining,
         is_active=True,
         phone=data.phone.strip() if data.phone else None
