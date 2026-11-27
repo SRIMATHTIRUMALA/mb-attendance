@@ -238,9 +238,8 @@ def get_cycle_summary(
     current_user: Profile = Depends(get_current_user)
 ):
     """
-    Returns cycle attendance records for Sir (or individual employee).
-    - Employees: 21st of prev month to 20th of current month
-    - Interns: 15th of prev month to 14th of current month
+    Returns monthly attendance records for Sir (or individual employee).
+    Calculates for the full calendar month (e.g. Nov 1 to Nov 30 = 30 days).
     """
     now = get_now_ist().date()
     if month_str:

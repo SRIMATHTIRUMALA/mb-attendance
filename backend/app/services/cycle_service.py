@@ -3,6 +3,7 @@ from typing import List, Dict, Any, Optional, Tuple
 from sqlalchemy.orm import Session
 from decimal import Decimal
 import io
+import calendar
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
@@ -14,62 +15,21 @@ from app.services.schedule_service import get_employee_weekly_off_day, get_now_i
 
 def get_cycle_bounds(staff_type: str, year: int, month: int) -> Tuple[date, date]:
     """
-    Returns (start_date, end_date) for a salary cycle.
-    - 'employee' (Job Holders): 21st of prev month to 20th of current month
-    - 'intern' (Interns): 15th of prev month to 14th of current month
+    Returns (start_date, end_date) for 1 full calendar month.
+    e.g. November 2026: Nov 1 to Nov 30 (30 days total).
     """
-    if month == 1:
-        prev_year = year - 1
-        prev_month = 12
-    else:
-        prev_year = year
-        prev_month = month - 1
-
-    if (staff_type or "").lower() == "intern":
-        start_date = date(prev_year, prev_month, 15)
-        end_date = date(year, month, 14)
-    else: # Default employee
-        start_date = date(prev_year, prev_month, 21)
-        end_date = date(year, month, 20)
-
+    last_day = calendar.monthrange(year, month)[1]
+    start_date = date(year, month, 1)
+    end_date = date(year, month, last_day)
     return start_date, end_date
 
 def get_active_cycle_for_today(staff_type: str, today: Optional[date] = None) -> Tuple[date, date]:
     """
-    Determines the currently active cycle range based on today's date.
+    Returns current full month range (1st to last day of current month).
     """
     if not today:
         today = get_now_ist().date()
-
-    is_intern = (staff_type or "").lower() == "intern"
-    cut_day = 15 if is_intern else 21
-
-    if today.day >= cut_day:
-        # Current cycle ends next month
-        if today.month == 12:
-            next_year = today.year + 1
-            next_month = 1
-        else:
-            next_year = today.year
-            next_month = today.month + 1
-
-        start_date = date(today.year, today.month, cut_day)
-        end_day = 14 if is_intern else 20
-        end_date = date(next_year, next_month, end_day)
-    else:
-        # Current cycle started last month and ends this month
-        if today.month == 1:
-            prev_year = today.year - 1
-            prev_month = 12
-        else:
-            prev_year = today.year
-            prev_month = today.month - 1
-
-        start_date = date(prev_year, prev_month, cut_day)
-        end_day = 14 if is_intern else 20
-        end_date = date(today.year, today.month, end_day)
-
-    return start_date, end_date
+    return get_cycle_bounds(staff_type, today.year, today.month)
 
 def calculate_employee_cycle_data(
     db: Session,
@@ -236,7 +196,7 @@ def generate_cycle_attendance_excel(
 
     ws.merge_cells("A2:L2")
     cell_sub = ws["A2"]
-    cell_sub.value = f"Cycle Range: {start_date.strftime('%d %B %Y')} to {end_date.strftime('%d %B %Y')} • Generated for Executive Review"
+    cell_sub.value = f"Attendance Period: {start_date.strftime('%d %B %Y')} to {end_date.strftime('%d %B %Y')} • Generated for Executive Review"
     cell_sub.font = font_subtitle
     cell_sub.fill = fill_banner
     cell_sub.alignment = Alignment(horizontal="center", vertical="center")
@@ -252,7 +212,7 @@ def generate_cycle_attendance_excel(
         "Staff Name",
         "Designation",
         "Category",
-        "Cycle Days",
+        "Month Days",
         "Present Days",
         "Weekly Offs",
         "Approved Leaves",

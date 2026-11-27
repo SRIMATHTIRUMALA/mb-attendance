@@ -101,8 +101,8 @@ export const Register = () => {
           </h2>
           <p className="text-xs text-slate-500 mt-1 font-medium">
             {formData.employment_type === 'intern'
-              ? 'Create your intern account • 15th of prev month to 14th of current month'
-              : 'Create your account • 21st of prev month to 20th of current month'}
+              ? 'Create your intern account to start logging daily attendance and work records'
+              : 'Create your employee account to start logging daily attendance and work records'}
           </p>
         </div>
 
@@ -118,7 +118,7 @@ export const Register = () => {
             }`}
           >
             <Briefcase className="h-4 w-4 text-solar-600" />
-            <span>Employee (21st–20th)</span>
+            <span>Employee</span>
           </button>
           <button
             type="button"
@@ -130,7 +130,7 @@ export const Register = () => {
             }`}
           >
             <GraduationCap className="h-4 w-4 text-purple-600" />
-            <span>Intern (15th–14th)</span>
+            <span>Intern</span>
           </button>
         </div>
 

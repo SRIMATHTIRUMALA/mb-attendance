@@ -436,7 +436,7 @@ export const AttendanceReview = () => {
                 }`}
               >
                 <Briefcase className="h-4 w-4 text-solar-600" />
-                <span>Employees (21st – 20th)</span>
+                <span>Employees</span>
               </button>
 
               <button
@@ -448,7 +448,7 @@ export const AttendanceReview = () => {
                 }`}
               >
                 <GraduationCap className="h-4 w-4 text-purple-600" />
-                <span>Interns (15th – 14th)</span>
+                <span>Interns</span>
               </button>
             </div>
 
@@ -456,7 +456,7 @@ export const AttendanceReview = () => {
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex items-center gap-2 text-xs font-bold text-slate-700 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
                 <Calendar className="h-4 w-4 text-slate-500" />
-                <span>Cycle Month:</span>
+                <span>Month:</span>
                 <input
                   type="month"
                   value={cycleMonth}
@@ -476,25 +476,21 @@ export const AttendanceReview = () => {
             </div>
           </div>
 
-          {/* Cycle Info Ribbon */}
-          <div className="bg-solar-50 border border-solar-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          {/* Month Info Ribbon */}
+          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="flex items-center gap-2">
-              <span className="font-bold text-solar-900">
-                Active Cycle Timeline:
+              <span className="font-bold text-slate-800">
+                Attendance Period:
               </span>
-              <span className="font-mono font-bold text-solar-700 bg-white px-2 py-0.5 rounded-lg border border-solar-200">
-                {cycleData?.cycle_label || 'Calculating cycle...'}
+              <span className="font-mono font-bold text-slate-900 bg-white px-2.5 py-0.5 rounded-lg border border-slate-200">
+                {cycleData?.cycle_label || 'Calculating...'}
               </span>
-              <span className="text-slate-500">
-                ({cycleData?.total_days || 0} total days in cycle)
+              <span className="text-slate-500 font-semibold">
+                ({cycleData?.total_days || 0} days in month)
               </span>
             </div>
-            <div className="text-slate-600">
-              {cycleType === 'employee' ? (
-                <span>Permanent staff salary cycle: <strong>21st of prev month to 20th of current month</strong></span>
-              ) : (
-                <span>Intern stipend cycle: <strong>15th of prev month to 14th of current month</strong></span>
-              )}
+            <div className="text-slate-500">
+              Showing active <strong>{cycleType === 'intern' ? 'interns' : 'employees'}</strong> for the selected month.
             </div>
           </div>
 
@@ -506,7 +502,7 @@ export const AttendanceReview = () => {
                   <tr className="bg-slate-50 border-b border-slate-200 text-slate-600 font-bold uppercase tracking-wider">
                     <th className="px-5 py-3.5">Staff Member</th>
                     <th className="px-5 py-3.5">Designation</th>
-                    <th className="px-5 py-3.5 text-center">Cycle Days</th>
+                    <th className="px-5 py-3.5 text-center">Month Days</th>
                     <th className="px-5 py-3.5 text-center">Present</th>
                     <th className="px-5 py-3.5 text-center">Weekly Off</th>
                     <th className="px-5 py-3.5 text-center">Approved Leaves</th>
@@ -1070,7 +1066,7 @@ export const AttendanceReview = () => {
               <div>
                 <div className="flex items-center gap-2 mb-1">
                   <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-solar-500 text-slate-950">
-                    {selectedStaffDetail.employment_type === 'intern' ? 'Intern Stipend Cycle' : 'Employee Salary Cycle'}
+                    {selectedStaffDetail.employment_type === 'intern' ? 'Intern Attendance' : 'Employee Attendance'}
                   </span>
                   <span className="text-xs text-slate-400 font-mono">
                     {selectedStaffDetail.employee_code}
@@ -1080,7 +1076,7 @@ export const AttendanceReview = () => {
                   {selectedStaffDetail.full_name} — Detailed Attendance
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  {selectedStaffDetail.designation} • Cycle: {selectedStaffDetail.cycle_start} to {selectedStaffDetail.cycle_end}
+                  {selectedStaffDetail.designation} • Period: {selectedStaffDetail.cycle_start} to {selectedStaffDetail.cycle_end}
                 </p>
               </div>
 
@@ -1104,7 +1100,7 @@ export const AttendanceReview = () => {
             {/* 5 Metric Badges */}
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 p-4 bg-slate-50 border-b border-slate-100 text-center">
               <div className="bg-white p-2.5 rounded-xl border border-slate-200">
-                <div className="text-[10px] font-bold text-slate-400 uppercase">Cycle Days</div>
+                <div className="text-[10px] font-bold text-slate-400 uppercase">Month Days</div>
                 <div className="text-base font-black text-slate-900 mt-0.5">{selectedStaffDetail.total_days}</div>
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-emerald-200">

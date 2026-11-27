@@ -9,7 +9,7 @@ class EmployeeBase(BaseModel):
     email: EmailStr
     designation: str
     role: str = "employee" # 'admin' or 'employee'
-    employment_type: str = "employee" # 'employee' (21st-20th) or 'intern' (15th-14th)
+    employment_type: str = "employee" # 'employee' or 'intern'
     joining_date: Optional[date] = None
     is_active: bool = True
     phone: Optional[str] = None

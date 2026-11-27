@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getEmployees, createEmployee, deleteEmployee } from '../../services/employees';
 import Modal from '../../components/common/Modal';
@@ -21,6 +21,7 @@ export const Employees = () => {
   const [role, setRole] = useState('employee');
   const [employmentType, setEmploymentType] = useState('employee');
   const [weeklyOff, setWeeklyOff] = useState(6); // 6=Sunday
+  const [activeCategoryTab, setActiveCategoryTab] = useState('employee'); // 'employee' | 'intern' | 'all'
   const [error, setError] = useState(null);
 
   const loadData = async () => {
@@ -78,6 +79,21 @@ export const Employees = () => {
     }
   };
 
+  const employeeCount = employees.filter((e) => e.role !== 'admin' && e.employment_type !== 'intern').length;
+  const internCount = employees.filter((e) => e.employment_type === 'intern').length;
+
+  const filteredEmployees = useMemo(() => {
+    return employees.filter((emp) => {
+      if (activeCategoryTab === 'employee') {
+        return emp.role !== 'admin' && emp.employment_type !== 'intern';
+      }
+      if (activeCategoryTab === 'intern') {
+        return emp.employment_type === 'intern';
+      }
+      return true;
+    });
+  }, [employees, activeCategoryTab]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -104,6 +120,46 @@ export const Employees = () => {
         </div>
       )}
 
+      {/* Category Tabs: Separate Employees and Interns */}
+      <div className="flex flex-wrap items-center justify-between gap-4 p-3 bg-white rounded-2xl border border-slate-200/90 shadow-xs">
+        <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200 text-xs font-bold">
+          <button
+            onClick={() => setActiveCategoryTab('employee')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all cursor-pointer ${
+              activeCategoryTab === 'employee'
+                ? 'bg-white text-solar-900 shadow-sm font-black'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Users className="h-4 w-4 text-solar-600" />
+            <span>Employees ({employeeCount})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveCategoryTab('intern')}
+            className={`flex items-center gap-2 px-4 py-2 rounded-lg transition-all cursor-pointer ${
+              activeCategoryTab === 'intern'
+                ? 'bg-white text-purple-900 shadow-sm font-black'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <Shield className="h-4 w-4 text-purple-600" />
+            <span>Interns ({internCount})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveCategoryTab('all')}
+            className={`flex items-center gap-2 px-3 py-2 rounded-lg transition-all cursor-pointer ${
+              activeCategoryTab === 'all'
+                ? 'bg-white text-slate-900 shadow-sm font-black'
+                : 'text-slate-600 hover:text-slate-900'
+            }`}
+          >
+            <span>All Staff ({employees.length})</span>
+          </button>
+        </div>
+      </div>
+
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
@@ -126,14 +182,14 @@ export const Employees = () => {
                     Loading employee directory...
                   </td>
                 </tr>
-              ) : employees.length === 0 ? (
+              ) : filteredEmployees.length === 0 ? (
                 <tr>
                   <td colSpan="8" className="px-6 py-8 text-center text-slate-400">
-                    No employees registered yet.
+                    No {activeCategoryTab === 'intern' ? 'interns' : 'employees'} registered yet.
                   </td>
                 </tr>
               ) : (
-                employees.map((emp) => (
+                filteredEmployees.map((emp) => (
                   <tr key={emp.id} className="hover:bg-slate-50/50">
                     <td className="px-6 py-4 font-mono font-bold text-slate-900">
                       {emp.employee_id}
@@ -158,7 +214,7 @@ export const Employees = () => {
                               ? 'bg-purple-100 text-purple-800 border border-purple-200'
                               : 'bg-blue-100 text-blue-800 border border-blue-200'
                           }`}>
-                            {emp.employment_type === 'intern' ? 'Intern (15th–14th)' : 'Employee (21st–20th)'}
+                            {emp.employment_type === 'intern' ? 'Intern' : 'Employee'}
                           </span>
                         )}
                       </div>
@@ -292,15 +348,15 @@ export const Employees = () => {
 
             <div>
               <label className="block font-bold uppercase tracking-wider text-slate-600 mb-1">
-                Category (Timeline)
+                Category
               </label>
               <select
                 value={employmentType}
                 onChange={(e) => setEmploymentType(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200 font-semibold"
               >
-                <option value="employee">Employee (21st–20th)</option>
-                <option value="intern">Intern (15th–14th)</option>
+                <option value="employee">Employee</option>
+                <option value="intern">Intern</option>
               </select>
             </div>
 

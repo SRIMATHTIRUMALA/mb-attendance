@@ -113,8 +113,8 @@ export const EmployeeDashboard = () => {
             Welcome back, {user?.full_name} ({user?.employment_type === 'intern' ? 'Intern' : 'Employee'})!
           </h1>
           <p className="text-xs text-slate-300 mt-1">
-            Designation: <span className="font-semibold text-white">{user?.designation}</span> &nbsp;|&nbsp; ID: {user?.employee_id}
-            &nbsp;|&nbsp; Cycle: <span className="font-bold text-solar-400">{user?.employment_type === 'intern' ? '15th of prev month to 14th of current month' : '21st of prev month to 20th of current month'}</span>
+            Designation: <span className="font-semibold text-white">{user?.designation}</span> &nbsp;|&nbsp; ID: <span className="font-semibold text-white">{user?.employee_id}</span>
+            &nbsp;|&nbsp; Category: <span className="font-bold text-solar-400">{user?.employment_type === 'intern' ? 'Intern' : 'Permanent Employee'}</span>
           </p>
         </div>
 
