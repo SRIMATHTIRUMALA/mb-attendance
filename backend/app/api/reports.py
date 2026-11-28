@@ -130,7 +130,15 @@ def get_weekly_report(
     s_date = start_date or (now - timedelta(days=now.weekday()))
     e_date = end_date or (s_date + timedelta(days=6))
 
-    target_emp_id = employee_id or current_user.id
+    if employee_id:
+        target_emp_id = employee_id
+    elif current_user.role == "admin":
+        # Admin reviewing sheets defaults to first active employee, never admin self
+        first_emp = db.query(Profile).filter(Profile.role != "admin", Profile.is_active == True).order_by(Profile.employee_id).first()
+        target_emp_id = first_emp.id if first_emp else current_user.id
+    else:
+        target_emp_id = current_user.id
+
     if current_user.role != "admin" and target_emp_id != current_user.id:
         raise HTTPException(status_code=403, detail="Cannot access other employee's report")
 
@@ -156,7 +164,14 @@ def download_weekly_excel(
     s_date = start_date or (now - timedelta(days=now.weekday()))
     e_date = end_date or (s_date + timedelta(days=6))
 
-    target_emp_id = employee_id or current_user.id
+    if employee_id:
+        target_emp_id = employee_id
+    elif current_user.role == "admin":
+        first_emp = db.query(Profile).filter(Profile.role != "admin", Profile.is_active == True).order_by(Profile.employee_id).first()
+        target_emp_id = first_emp.id if first_emp else current_user.id
+    else:
+        target_emp_id = current_user.id
+
     if current_user.role != "admin" and target_emp_id != current_user.id:
         raise HTTPException(status_code=403, detail="Cannot download other employee's report")
 

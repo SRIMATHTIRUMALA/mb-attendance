@@ -11,7 +11,13 @@ from openpyxl.utils import get_column_letter
 from app.models.profile import Profile
 from app.models.attendance import AttendanceRecord
 from app.models.request import LeaveRequest
-from app.services.schedule_service import get_employee_weekly_off_day, get_now_ist
+from app.services.schedule_service import get_employee_weekly_off_day, get_now_ist, to_ist
+
+def format_ist_time(dt: Optional[datetime]) -> Optional[str]:
+    """Formats a datetime strictly in Indian Standard Time (Asia/Kolkata) with AM/PM"""
+    if not dt:
+        return None
+    return to_ist(dt).strftime("%I:%M %p")
 
 def get_cycle_bounds(staff_type: str, year: int, month: int) -> Tuple[date, date]:
     """
@@ -172,9 +178,9 @@ def calculate_employee_cycle_data(
                 remarks = "Present On Time"
 
             if att.check_in_time:
-                check_in_str = att.check_in_time.strftime("%I:%M %p")
+                check_in_str = format_ist_time(att.check_in_time)
             if att.check_out_time:
-                check_out_str = att.check_out_time.strftime("%I:%M %p")
+                check_out_str = format_ist_time(att.check_out_time)
         elif is_off:
             status_label = "weekly_off"
             weekly_off_count += 1

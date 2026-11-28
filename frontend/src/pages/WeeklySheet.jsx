@@ -55,13 +55,12 @@ export const WeeklySheet = () => {
   useEffect(() => {
     if (isAdmin) {
       getEmployees().then((data) => {
-        // Exclude admin itself if desired or show staff
+        // Exclude admin itself to show staff employees
         const staff = data.filter((e) => e.role !== 'admin');
-        setEmployees(staff.length > 0 ? staff : data);
-        if (staff.length > 0) {
-          setSelectedEmpId(staff[0].id);
-        } else if (data.length > 0) {
-          setSelectedEmpId(data[0].id);
+        const list = staff.length > 0 ? staff : data;
+        setEmployees(list);
+        if (list.length > 0) {
+          setSelectedEmpId(list[0].id);
         }
       }).catch((err) => {
         console.error('Error fetching employees for weekly sheet:', err);
@@ -86,7 +85,7 @@ export const WeeklySheet = () => {
 
   const loadWeekData = async () => {
     // If admin and hasn't loaded selectedEmpId yet, wait for it
-    if (isAdmin && !selectedEmpId && employees.length > 0) return;
+    if (isAdmin && !selectedEmpId) return;
 
     setLoading(true);
     try {
@@ -257,27 +256,36 @@ export const WeeklySheet = () => {
 
       {/* Admin Employee Selector Bar */}
       {isAdmin && (
-        <div className="bg-white p-4 rounded-2xl border border-slate-200/90 shadow-sm flex flex-wrap items-center justify-between gap-4">
+        <div className="bg-amber-50/70 p-4 rounded-2xl border-2 border-amber-300 shadow-sm flex flex-wrap items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-slate-600">
+            <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-amber-900">
               <Users className="h-4 w-4 text-solar-600" />
               <span>Select Employee to Review:</span>
             </div>
             <select
               value={selectedEmpId}
               onChange={(e) => setSelectedEmpId(e.target.value)}
-              className="px-3.5 py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+              className="px-3.5 py-2 rounded-xl border border-amber-300 text-xs font-bold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40 shadow-xs"
             >
-              {employees.map((emp) => (
-                <option key={emp.id} value={emp.id}>
-                  {emp.full_name} ({emp.employee_id} — {emp.designation})
-                </option>
-              ))}
+              {employees.length === 0 ? (
+                <option value="">Loading staff members...</option>
+              ) : (
+                employees.map((emp) => (
+                  <option key={emp.id} value={emp.id}>
+                    {emp.full_name} ({emp.employee_id} — {emp.designation})
+                  </option>
+                ))
+              )}
             </select>
           </div>
-          <span className="text-xs font-semibold text-slate-400">
-            Official MB Solar Hub Google Sheet Format
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-bold bg-amber-100 text-amber-900 px-3 py-1 rounded-xl border border-amber-300">
+              {totalEntriesInWeek} tasks submitted this week
+            </span>
+            <span className="text-xs font-semibold text-slate-500 hidden sm:inline">
+              Official MB Solar Hub Google Sheet Format
+            </span>
+          </div>
         </div>
       )}
 
@@ -302,9 +310,9 @@ export const WeeklySheet = () => {
           MB Solar Hub (India's #1 Solar Aggregator Platform) — Daily Activity Sheet
         </div>
         <div className="mt-2 pt-2 border-t border-amber-500/30 flex flex-wrap justify-between items-center text-xs font-bold px-2">
-          <span>Employee Name: <span className="font-black text-slate-950">{weeklyData?.employee_name || user?.full_name}</span></span>
-          <span>Designation: <span className="font-black text-slate-950">{weeklyData?.designation || user?.designation}</span></span>
-          <span>ID: <span className="font-black text-slate-950">{weeklyData?.employee_code || user?.employee_id}</span></span>
+          <span>Employee Name: <span className="font-black text-slate-950">{weeklyData?.employee_name || (isAdmin ? 'Select Staff' : user?.full_name)}</span></span>
+          <span>Designation: <span className="font-black text-slate-950">{weeklyData?.designation || (isAdmin ? '--' : user?.designation)}</span></span>
+          <span>ID: <span className="font-black text-slate-950">{weeklyData?.employee_code || (isAdmin ? '--' : user?.employee_id)}</span></span>
           <span>Week: <span className="font-black text-slate-950">{startDate} to {endDate}</span></span>
         </div>
       </div>
