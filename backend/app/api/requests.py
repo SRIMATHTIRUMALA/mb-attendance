@@ -219,12 +219,14 @@ def review_leave_request(
 def delete_leave_request(
     id: str,
     db: Session = Depends(get_db),
-    current_user: Profile = Depends(require_admin)
+    current_user: Profile = Depends(get_current_user)
 ):
-    """Admin endpoint to permanently delete a leave request"""
+    """Admin or employee who created the request can delete it"""
     leave = db.query(LeaveRequest).filter(LeaveRequest.id == id).first()
     if not leave:
         raise HTTPException(status_code=404, detail="Leave request not found")
+    if current_user.role != "admin" and leave.employee_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to delete this leave request")
     db.delete(leave)
     db.commit()
     return {"status": "success", "message": "Leave request deleted successfully"}
@@ -315,15 +317,17 @@ def review_correction_request(
 def delete_correction_request(
     request_id: str,
     db: Session = Depends(get_db),
-    current_user: Profile = Depends(require_admin)
+    current_user: Profile = Depends(get_current_user)
 ):
-    """Admin endpoint to permanently delete a punch correction request"""
+    """Admin or employee who created the request can delete it"""
     req = db.query(CorrectionRequest).filter(CorrectionRequest.id == request_id).first()
     if not req:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Correction request not found"
         )
+    if current_user.role != "admin" and req.employee_id != current_user.id:
+        raise HTTPException(status_code=403, detail="Not authorized to delete this correction request")
     db.delete(req)
     db.commit()
     return {"status": "success", "message": "Correction request deleted successfully"}

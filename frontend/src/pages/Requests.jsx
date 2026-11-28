@@ -3,7 +3,9 @@ import {
   getCorrectionRequests,
   createCorrectionRequest,
   getLeaveRequests,
-  createLeaveRequest
+  createLeaveRequest,
+  deleteLeaveRequest,
+  deleteCorrectionRequest
 } from '../services/requests';
 import StatusBadge from '../components/common/StatusBadge';
 import { formatDate } from '../utils/formatters';
@@ -15,7 +17,8 @@ import {
   CalendarCheck,
   Sun,
   ShieldCheck,
-  AlertCircle
+  AlertCircle,
+  Trash2
 } from 'lucide-react';
 
 export const Requests = () => {
@@ -40,6 +43,7 @@ export const Requests = () => {
   const [reason, setReason] = useState('');
 
   const [submitting, setSubmitting] = useState(false);
+  const [deletingId, setDeletingId] = useState(null);
   const [submitMsg, setSubmitMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
 
@@ -62,6 +66,29 @@ export const Requests = () => {
   useEffect(() => {
     loadAllRequests();
   }, []);
+
+  const handleDeleteRequest = async (item) => {
+    const typeLabel = item.kind === 'leave' ? 'leave/permission' : 'punch correction';
+    if (!window.confirm(`Are you sure you want to delete this ${typeLabel} request for ${item.dateDisplay}?`)) {
+      return;
+    }
+    setDeletingId(item.id);
+    setErrorMsg(null);
+    try {
+      if (item.kind === 'leave') {
+        await deleteLeaveRequest(item.id);
+      } else {
+        await deleteCorrectionRequest(item.id);
+      }
+      setSubmitMsg('Request deleted successfully.');
+      setTimeout(() => setSubmitMsg(null), 3500);
+      loadAllRequests();
+    } catch (err) {
+      setErrorMsg(err.response?.data?.detail || 'Failed to delete request.');
+    } finally {
+      setDeletingId(null);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -470,6 +497,7 @@ export const Requests = () => {
                     <th className="px-4 py-3">Details / Reason</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3">Sir's Notes</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -489,6 +517,18 @@ export const Requests = () => {
                       </td>
                       <td className="px-4 py-3 text-slate-500 italic">
                         {item.notes || '--'}
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteRequest(item)}
+                          disabled={deletingId === item.id}
+                          className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-rose-200 hover:bg-rose-50 text-rose-600 font-bold text-xs transition-colors cursor-pointer disabled:opacity-50"
+                          title="Delete / cancel this request"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>{deletingId === item.id ? 'Deleting...' : 'Delete'}</span>
+                        </button>
                       </td>
                     </tr>
                   ))}
