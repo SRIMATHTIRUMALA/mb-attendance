@@ -16,7 +16,8 @@ import {
   ChevronLeft,
   ChevronRight,
   Info,
-  Users
+  Users,
+  Eye
 } from 'lucide-react';
 
 const HOURLY_COLUMNS = [
@@ -138,6 +139,7 @@ export const WeeklySheet = () => {
 
   // Slot modal open
   const openSlotModal = (dateStr, slotDef, existingEntry = null) => {
+    if (isAdmin && !existingEntry) return; // Admin review mode: empty slots cannot be added
     setActiveSlotModal({ date: dateStr, slot: slotDef, entry: existingEntry });
     setTaskDesc(existingEntry ? existingEntry.description : '');
     setTaskDetails(existingEntry ? (existingEntry.details || '') : '');
@@ -402,8 +404,8 @@ export const WeeklySheet = () => {
                             {entry ? (
                               <div
                                 onClick={() => openSlotModal(day.date, col, entry)}
-                                className="p-2 rounded-xl bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/80 cursor-pointer transition-all text-xs"
-                                title="Click to edit task"
+                                className="p-2 rounded-xl bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/80 cursor-pointer transition-all text-xs shadow-xs"
+                                title={isAdmin ? "Click to view task details" : "Click to edit task"}
                               >
                                 <p className="font-bold text-slate-900 line-clamp-3 leading-snug">
                                   {entry.description}
@@ -413,10 +415,24 @@ export const WeeklySheet = () => {
                                     {entry.details}
                                   </p>
                                 )}
-                                <div className="mt-1 flex items-center justify-between text-[9px] text-slate-400">
-                                  <span>{entry.is_submitted ? 'Submitted' : 'Draft'}</span>
-                                  <Edit2 className="h-3 w-3 text-amber-600 opacity-60 group-hover:opacity-100" />
+                                <div className="mt-1.5 flex items-center justify-between text-[9px]">
+                                  <span className={`px-1.5 py-0.5 rounded font-bold ${
+                                    entry.is_submitted
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : 'bg-amber-100 text-amber-800'
+                                  }`}>
+                                    {entry.is_submitted ? 'Submitted' : 'Draft'}
+                                  </span>
+                                  {isAdmin ? (
+                                    <Eye className="h-3.5 w-3.5 text-slate-400 group-hover:text-amber-600 transition-colors" />
+                                  ) : (
+                                    <Edit2 className="h-3 w-3 text-amber-600 opacity-60 group-hover:opacity-100" />
+                                  )}
                                 </div>
+                              </div>
+                            ) : isAdmin ? (
+                              <div className="w-full h-full min-h-[50px] rounded-xl flex items-center justify-center text-slate-300 text-xs select-none">
+                                --
                               </div>
                             ) : (
                               <button
@@ -499,71 +515,124 @@ export const WeeklySheet = () => {
         </div>
       )}
 
-      {/* Modal for Quick Slot Add / Edit */}
+      {/* Modal for Quick Slot Add / Edit (Employee) or Task Details Review (Admin) */}
       {activeSlotModal && (
         <Modal
           isOpen={!!activeSlotModal}
           onClose={() => setActiveSlotModal(null)}
-          title={`${activeSlotModal.entry ? 'Edit' : 'Add'} Task for ${activeSlotModal.date} (${activeSlotModal.slot.label})`}
+          title={
+            isAdmin
+              ? `Task Details — ${activeSlotModal.date} (${activeSlotModal.slot.label})`
+              : `${activeSlotModal.entry ? 'Edit' : 'Add'} Task for ${activeSlotModal.date} (${activeSlotModal.slot.label})`
+          }
         >
-          <form onSubmit={handleSaveSlotEntry} className="space-y-4 text-xs">
-            <div>
-              <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Work Activity Description *
-              </label>
-              <input
-                type="text"
-                required
-                value={taskDesc}
-                onChange={(e) => setTaskDesc(e.target.value)}
-                placeholder="e.g. Huddle meet with team, or Called vendors in given district..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-              />
-            </div>
+          {isAdmin ? (
+            /* Admin Review View (Read-Only Inspection Mode) */
+            <div className="space-y-4 text-xs">
+              <div className="p-3 bg-slate-50 rounded-2xl border border-slate-200 flex flex-wrap justify-between items-center gap-2">
+                <div>
+                  <span className="text-slate-500 font-semibold">Staff Member: </span>
+                  <span className="font-bold text-slate-900">{weeklyData?.employee_name || 'Employee'}</span>
+                  <span className="text-slate-400 ml-1">({weeklyData?.employee_code || '--'})</span>
+                </div>
+                <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                  activeSlotModal.entry?.is_submitted
+                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                    : 'bg-amber-100 text-amber-800 border border-amber-200'
+                }`}>
+                  {activeSlotModal.entry?.is_submitted ? 'Submitted to Management' : 'Draft / In Progress'}
+                </span>
+              </div>
 
-            <div>
-              <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">
-                Details / Metrics / Follow-ups (Optional)
-              </label>
-              <textarea
-                rows={3}
-                value={taskDetails}
-                onChange={(e) => setTaskDetails(e.target.value)}
-                placeholder="e.g. Sent messages and did calls to vendors(33). Onboarded 1 vendor..."
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-              />
-            </div>
+              <div className="p-4 bg-amber-50/70 border border-amber-200 rounded-2xl">
+                <span className="block text-[10px] font-black uppercase tracking-wider text-amber-900 mb-1.5">
+                  Work Activity Description
+                </span>
+                <p className="text-sm font-bold text-slate-900 whitespace-pre-wrap leading-relaxed">
+                  {activeSlotModal.entry?.description || 'No description recorded.'}
+                </p>
+              </div>
 
-            <div className="flex items-center justify-between pt-2">
-              {activeSlotModal.entry ? (
-                <button
-                  type="button"
-                  onClick={() => handleDeleteSlotEntry(activeSlotModal.entry.id)}
-                  className="px-3 py-2 text-rose-600 hover:bg-rose-50 rounded-xl font-bold transition-colors flex items-center gap-1"
-                >
-                  <Trash2 className="h-4 w-4" />
-                  <span>Delete</span>
-                </button>
-              ) : <div />}
+              <div className="p-4 bg-white border border-slate-200 rounded-2xl">
+                <span className="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1.5">
+                  Details / Metrics / Follow-ups
+                </span>
+                <p className="text-xs text-slate-700 whitespace-pre-wrap leading-relaxed">
+                  {activeSlotModal.entry?.details || 'No additional metrics or details entered for this slot.'}
+                </p>
+              </div>
 
-              <div className="flex gap-2">
+              <div className="flex justify-end pt-2">
                 <button
                   type="button"
                   onClick={() => setActiveSlotModal(null)}
-                  className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold"
+                  className="px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs cursor-pointer shadow-sm transition-all"
                 >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingSlot}
-                  className="px-5 py-2 rounded-xl bg-solar-500 text-white font-bold hover:bg-solar-600"
-                >
-                  {savingSlot ? 'Saving...' : 'Save to Sheet'}
+                  Close
                 </button>
               </div>
             </div>
-          </form>
+          ) : (
+            /* Employee Add / Edit Form */
+            <form onSubmit={handleSaveSlotEntry} className="space-y-4 text-xs">
+              <div>
+                <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  Work Activity Description *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={taskDesc}
+                  onChange={(e) => setTaskDesc(e.target.value)}
+                  placeholder="e.g. Huddle meet with team, or Called vendors in given district..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold uppercase tracking-wider text-slate-700 mb-1">
+                  Details / Metrics / Follow-ups (Optional)
+                </label>
+                <textarea
+                  rows={3}
+                  value={taskDetails}
+                  onChange={(e) => setTaskDetails(e.target.value)}
+                  placeholder="e.g. Sent messages and did calls to vendors(33). Onboarded 1 vendor..."
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                />
+              </div>
+
+              <div className="flex items-center justify-between pt-2">
+                {activeSlotModal.entry ? (
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteSlotEntry(activeSlotModal.entry.id)}
+                    className="px-3 py-2 text-rose-600 hover:bg-rose-50 rounded-xl font-bold transition-colors flex items-center gap-1"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    <span>Delete</span>
+                  </button>
+                ) : <div />}
+
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveSlotModal(null)}
+                    className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={savingSlot}
+                    className="px-5 py-2 rounded-xl bg-solar-500 text-white font-bold hover:bg-solar-600"
+                  >
+                    {savingSlot ? 'Saving...' : 'Save to Sheet'}
+                  </button>
+                </div>
+              </div>
+            </form>
+          )}
         </Modal>
       )}
     </div>
