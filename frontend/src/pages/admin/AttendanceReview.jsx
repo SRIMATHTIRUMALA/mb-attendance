@@ -602,8 +602,7 @@ export const AttendanceReview = () => {
                                 : 'text-slate-400'
                             }`}
                           >
-                            {emp.late_count}{' '}
-                            {emp.late_minutes_total > 0 && `(${emp.late_minutes_total}m)`}
+                            {emp.late_count}
                           </span>
                         </td>
 
