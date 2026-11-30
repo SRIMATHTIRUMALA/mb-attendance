@@ -187,7 +187,7 @@ def calculate_employee_cycle_data(
                 late_mins = att.late_minutes or 0
                 late_minutes_total += late_mins
                 late_dates_list.append(f"{curr_date.strftime('%d %b')} (+{late_mins}m)")
-                remarks = f"Late Arrival (+{late_mins} mins)"
+                remarks = "Late Arrival"
             elif att.status == "half_day":
                 status_label = "half_day"
                 present_count += 1
@@ -486,7 +486,7 @@ def generate_cycle_attendance_excel(
             ws_daily.cell(row=d_row, column=7, value=d.get("check_in_time") or "--").alignment = Alignment(horizontal="center", vertical="center")
             ws_daily.cell(row=d_row, column=8, value=d.get("check_out_time") or "--").alignment = Alignment(horizontal="center", vertical="center")
 
-            late_val = f"+{d['late_minutes']}m" if d.get("late_minutes", 0) > 0 else "--"
+            late_val = "Late" if d.get("status") == "late" else "--"
             ws_daily.cell(row=d_row, column=9, value=late_val).alignment = Alignment(horizontal="center", vertical="center")
 
             ws_daily.cell(row=d_row, column=10, value=d.get("remarks", "")).alignment = Alignment(horizontal="left", vertical="center")

@@ -70,7 +70,6 @@ export const AttendanceHistory = () => {
                 <th className="px-6 py-4">Status</th>
                 <th className="px-6 py-4">In Time</th>
                 <th className="px-6 py-4">Out Time</th>
-                <th className="px-6 py-4">Late Arrivals</th>
                 <th className="px-6 py-4">Work Hours</th>
                 <th className="px-6 py-4">Lunch Punch</th>
               </tr>
@@ -78,13 +77,13 @@ export const AttendanceHistory = () => {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-8 text-center text-slate-400">
+                  <td colSpan="6" className="px-6 py-8 text-center text-slate-400">
                     Loading records...
                   </td>
                 </tr>
               ) : history.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-6 py-8 text-center text-slate-400">
+                  <td colSpan="6" className="px-6 py-8 text-center text-slate-400">
                     No attendance records found for this period.
                   </td>
                 </tr>
@@ -102,9 +101,6 @@ export const AttendanceHistory = () => {
                     </td>
                     <td className="px-6 py-4 text-slate-700 font-medium">
                       {formatTime(row.check_out_time)}
-                    </td>
-                    <td className="px-6 py-4 text-amber-700 font-medium">
-                      {row.late_minutes > 0 ? `${row.late_minutes} mins` : '--'}
                     </td>
                     <td className="px-6 py-4 font-bold text-slate-900">
                       {row.work_hours ? `${row.work_hours} hrs` : '--'}

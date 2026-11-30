@@ -73,7 +73,7 @@ export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrect
                 : 'bg-slate-100 text-slate-700'
             }`}
           >
-            {att.status} {att.late_minutes > 0 ? `(${att.late_minutes}m late)` : ''}
+            {att.status}
           </span>
         )}
       </div>

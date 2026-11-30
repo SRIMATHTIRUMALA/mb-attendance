@@ -930,7 +930,6 @@ export const AttendanceReview = () => {
                     <th className="px-4 py-3.5">Attendance Status</th>
                     <th className="px-4 py-3.5">Check In</th>
                     <th className="px-4 py-3.5">Check Out</th>
-                    <th className="px-4 py-3.5">Late Delay</th>
                     <th className="px-4 py-3.5">Punch Method</th>
                     <th className="px-4 py-3.5 text-right">Actions</th>
                   </tr>
@@ -938,14 +937,14 @@ export const AttendanceReview = () => {
                 <tbody className="divide-y divide-slate-100">
                   {loading ? (
                     <tr>
-                      <td colSpan="8" className="px-6 py-12 text-center text-slate-400">
+                      <td colSpan="7" className="px-6 py-12 text-center text-slate-400">
                         <RefreshCw className="h-6 w-6 animate-spin mx-auto mb-2 text-solar-500" />
                         <span>Loading attendance records...</span>
                       </td>
                     </tr>
                   ) : paginatedRecords.length === 0 ? (
                     <tr>
-                      <td colSpan="8" className="px-6 py-12 text-center text-slate-400">
+                      <td colSpan="7" className="px-6 py-12 text-center text-slate-400">
                         No records match the selected date or filters.
                       </td>
                     </tr>
@@ -987,18 +986,6 @@ export const AttendanceReview = () => {
 
                         <td className="px-4 py-3.5 whitespace-nowrap font-mono text-slate-800">
                           {r.status === 'on_leave' ? '--' : formatTime(r.check_out_time)}
-                        </td>
-
-                        <td className="px-4 py-3.5 whitespace-nowrap">
-                          {r.status === 'on_leave' ? (
-                            <span className="text-slate-400">--</span>
-                          ) : r.late_minutes && r.late_minutes > 0 ? (
-                            <span className="font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-100">
-                              +{r.late_minutes}m
-                            </span>
-                          ) : (
-                            <span className="font-medium text-emerald-600">On Time</span>
-                          )}
                         </td>
 
                         <td className="px-4 py-3.5 whitespace-nowrap">
@@ -1156,7 +1143,6 @@ export const AttendanceReview = () => {
                     <th className="px-3.5 py-2.5">Status</th>
                     <th className="px-3.5 py-2.5">Check In</th>
                     <th className="px-3.5 py-2.5">Check Out</th>
-                    <th className="px-3.5 py-2.5">Late Delay</th>
                     <th className="px-3.5 py-2.5">Remarks</th>
                   </tr>
                 </thead>
@@ -1188,15 +1174,6 @@ export const AttendanceReview = () => {
                       </td>
                       <td className="px-3.5 py-2.5 font-mono text-slate-700">{d.check_in_time || '--'}</td>
                       <td className="px-3.5 py-2.5 font-mono text-slate-700">{d.check_out_time || '--'}</td>
-                      <td className="px-3.5 py-2.5">
-                        {d.late_minutes > 0 ? (
-                          <span className="font-bold text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">
-                            +{d.late_minutes}m
-                          </span>
-                        ) : (
-                          <span className="text-slate-400">--</span>
-                        )}
-                      </td>
                       <td className="px-3.5 py-2.5 text-slate-600 text-[11px]">
                         {d.remarks || '--'}
                       </td>

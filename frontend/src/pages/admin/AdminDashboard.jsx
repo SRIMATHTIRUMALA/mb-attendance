@@ -468,14 +468,13 @@ export const AdminDashboard = () => {
                 <th className="px-4 py-3.5">Attendance Status</th>
                 <th className="px-4 py-3.5">Check In Time</th>
                 <th className="px-4 py-3.5">Check Out Time</th>
-                <th className="px-4 py-3.5">Punctuality Delay</th>
                 <th className="px-5 py-3.5 text-right">Quick Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 font-medium">
               {loading ? (
                 <tr>
-                  <td colSpan="7" className="px-5 py-8 text-center text-slate-400">
+                  <td colSpan="6" className="px-5 py-8 text-center text-slate-400">
                     <div className="flex items-center justify-center gap-2">
                       <RefreshCw className="h-4 w-4 animate-spin text-solar-500" />
                       <span>Loading presence roster...</span>
@@ -540,23 +539,6 @@ export const AdminDashboard = () => {
                       {/* Check Out */}
                       <td className="px-4 py-3.5 font-mono text-slate-700 whitespace-nowrap">
                         {isOnLeave || isNotIn ? '--' : formatTime(item.check_out_time)}
-                      </td>
-
-                      {/* Late Delay */}
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        {isOnLeave || isNotIn ? (
-                          <span className="text-slate-400 font-mono">--</span>
-                        ) : item.late_minutes > 0 ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
-                            +{item.late_minutes}m late
-                          </span>
-                        ) : item.check_in_time ? (
-                          <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                            On Time
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 font-mono">--</span>
-                        )}
                       </td>
 
                       {/* Action */}

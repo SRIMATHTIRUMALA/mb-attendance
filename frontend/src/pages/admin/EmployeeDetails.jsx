@@ -145,7 +145,6 @@ export const EmployeeDetails = () => {
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3">Check In</th>
                 <th className="px-4 py-3">Check Out</th>
-                <th className="px-4 py-3">Late Mins</th>
                 <th className="px-4 py-3">Hours</th>
                 <th className="px-4 py-3 text-right">Actions</th>
               </tr>
@@ -153,7 +152,7 @@ export const EmployeeDetails = () => {
             <tbody className="divide-y divide-slate-100">
               {attendance.length === 0 ? (
                 <tr>
-                  <td colSpan="7" className="px-4 py-6 text-center text-slate-400">
+                  <td colSpan="6" className="px-4 py-6 text-center text-slate-400">
                     No attendance records found for this employee.
                   </td>
                 </tr>
@@ -166,7 +165,6 @@ export const EmployeeDetails = () => {
                     </td>
                     <td className="px-4 py-3">{formatTime(a.check_in_time)}</td>
                     <td className="px-4 py-3">{formatTime(a.check_out_time)}</td>
-                    <td className="px-4 py-3 text-amber-700">{a.late_minutes > 0 ? `${a.late_minutes}m` : '--'}</td>
                     <td className="px-4 py-3 font-bold">{a.work_hours || '--'}</td>
                     <td className="px-4 py-3 text-right">
                       <button
