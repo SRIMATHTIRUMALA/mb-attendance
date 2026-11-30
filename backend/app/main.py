@@ -1,5 +1,7 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+import traceback
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
@@ -31,6 +33,13 @@ app = FastAPI(
     version=settings.VERSION,
     lifespan=lifespan
 )
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    tb = traceback.format_exc()
+    print(f"[ERROR] {request.method} {request.url.path}: {exc}\n{tb}", flush=True)
+    return JSONResponse(status_code=500, content={"detail": f"Server error: {type(exc).__name__}: {exc}"})
 
 # CORS setup
 origins = [origin.strip() for origin in settings.CORS_ORIGINS.split(",") if origin.strip()]

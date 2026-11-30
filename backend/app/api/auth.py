@@ -101,7 +101,7 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
     # 3. Create Profile
     joining = data.joining_date or date.today()
     new_profile = Profile(
-        id=uuid.uuid4(),
+        id=str(uuid.uuid4()),
         employee_id=emp_id.strip(),
         full_name=data.full_name.strip(),
         email=data.email.lower().strip(),
@@ -118,7 +118,7 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
     # 4. Create Employee Schedule (Flexible Weekly Off: -1 = No Fixed Day, 0..6 = Mon..Sun)
     off_day = data.weekly_off_day if -1 <= data.weekly_off_day <= 6 else -1
     schedule = EmployeeSchedule(
-        id=uuid.uuid4(),
+        id=str(uuid.uuid4()),
         employee_id=new_profile.id,
         weekly_off_day=off_day,
         effective_from=joining
