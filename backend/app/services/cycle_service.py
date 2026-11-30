@@ -101,7 +101,7 @@ def calculate_employee_cycle_data(
     ).all()
     att_by_date = {r.work_date: r for r in att_records}
 
-    # Fetch approved leaves (separate weekly_off requests from regular leaves)
+    # Fetch approved leaves (separate full-day leaves, half-days, permissions, and weekly offs)
     approved_leaves = db.query(LeaveRequest).filter(
         LeaveRequest.employee_id == employee.id,
         LeaveRequest.status == "approved",
@@ -110,6 +110,8 @@ def calculate_employee_cycle_data(
     ).all()
 
     leave_dates = set()
+    half_day_leave_dates = set()
+    permission_dates = set()
     weekly_off_leave_dates = set()
     for l in approved_leaves:
         ltype = (l.leave_type or "").lower()
@@ -117,6 +119,10 @@ def calculate_employee_cycle_data(
         while curr <= min(l.end_date, end_date):
             if "weekly_off" in ltype:
                 weekly_off_leave_dates.add(curr)
+            elif "permission" in ltype:
+                permission_dates.add(curr)
+            elif "half" in ltype:
+                half_day_leave_dates.add(curr)
             else:
                 leave_dates.add(curr)
             curr += timedelta(days=1)
@@ -195,12 +201,20 @@ def calculate_employee_cycle_data(
             else:
                 status_label = "present"
                 present_count += 1
-                remarks = "Present On Time"
+                remarks = "Approved Permission (1-2h)" if curr_date in permission_dates else "Present On Time"
 
             if att.check_in_time:
                 check_in_str = format_ist_time(att.check_in_time)
             if att.check_out_time:
                 check_out_str = format_ist_time(att.check_out_time)
+        elif curr_date in half_day_leave_dates:
+            status_label = "half_day"
+            present_count += 1
+            remarks = "Approved Half Day"
+        elif curr_date in permission_dates:
+            status_label = "present"
+            present_count += 1
+            remarks = "Approved Permission (1-2h)"
         elif is_off:
             status_label = "weekly_off"
             weekly_off_count += 1

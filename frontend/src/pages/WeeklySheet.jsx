@@ -375,8 +375,18 @@ export const WeeklySheet = () => {
                         <div>{day.date}</div>
                         <div className="text-[10px] text-slate-500 font-bold uppercase">{dayName}</div>
                         {day.attendance_status && day.attendance_status !== 'Absent' && (
-                          <span className="inline-block mt-1 px-2 py-0.5 rounded text-[9px] font-bold bg-emerald-100 text-emerald-800">
-                            {day.attendance_status}
+                          <span
+                            className={`inline-block mt-1 px-2 py-0.5 rounded text-[9px] font-bold capitalize ${
+                              day.attendance_status.toLowerCase().includes('leave')
+                                ? 'bg-purple-100 text-purple-800'
+                                : day.attendance_status.toLowerCase().includes('half')
+                                ? 'bg-indigo-100 text-indigo-800'
+                                : day.attendance_status.toLowerCase().includes('late')
+                                ? 'bg-amber-100 text-amber-800'
+                                : 'bg-emerald-100 text-emerald-800'
+                            }`}
+                          >
+                            {day.attendance_status.replace(/_/g, ' ')}
                           </span>
                         )}
                       </td>
