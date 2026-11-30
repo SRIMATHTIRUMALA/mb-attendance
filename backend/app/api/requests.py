@@ -245,6 +245,34 @@ def delete_leave_request(
         raise HTTPException(status_code=404, detail="Leave request not found")
     if current_user.role != "admin" and leave.employee_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized to delete this leave request")
+
+    # Clean up any auto-created attendance / schedule override records from this leave
+    if leave.status == "approved":
+        curr = leave.start_date
+        while curr <= leave.end_date:
+            rec = db.query(AttendanceRecord).filter(
+                AttendanceRecord.employee_id == leave.employee_id,
+                AttendanceRecord.work_date == curr,
+                AttendanceRecord.check_in_time.is_(None),
+                AttendanceRecord.check_in_mode.in_([
+                    "leave_approved",
+                    "half_day_approved",
+                    "permission_approved",
+                    "weekly_off_approved",
+                ])
+            ).first()
+            if rec:
+                db.delete(rec)
+            if "weekly_off" in (leave.leave_type or "").lower():
+                ov = db.query(ScheduleOverride).filter(
+                    ScheduleOverride.employee_id == leave.employee_id,
+                    ScheduleOverride.override_date == curr,
+                    ScheduleOverride.is_working_day.is_(False)
+                ).first()
+                if ov:
+                    db.delete(ov)
+            curr += timedelta(days=1)
+
     db.delete(leave)
     db.commit()
     return {"status": "success", "message": "Leave request deleted successfully"}

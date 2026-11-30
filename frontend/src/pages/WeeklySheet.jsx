@@ -350,8 +350,12 @@ export const WeeklySheet = () => {
                   const dateObj = new Date(day.date + 'T00:00:00');
                   const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
                   const leaveCtx = day.leave_context || {};
-                  const isWeekOff = day.is_weekly_off || day.attendance_status === 'WEEK OFF' || leaveCtx.off_kind === 'weekly_off';
-                  const isFullLeave = leaveCtx.off_kind === 'full_day_leave' || leaveCtx.off_kind === 'holiday' || (day.attendance_status || '').toLowerCase() === 'on_leave';
+                  const hasPartialOff =
+                    leaveCtx.off_kind === 'half_day_morning' ||
+                    leaveCtx.off_kind === 'half_day_afternoon' ||
+                    leaveCtx.off_kind === 'permission';
+                  const isWeekOff = !hasPartialOff && (day.is_weekly_off || day.attendance_status === 'WEEK OFF' || leaveCtx.off_kind === 'weekly_off');
+                  const isFullLeave = !hasPartialOff && (leaveCtx.off_kind === 'full_day_leave' || leaveCtx.off_kind === 'holiday' || (day.attendance_status || '').toLowerCase() === 'on_leave');
 
                   if (isWeekOff || isFullLeave) {
                     const bannerLabel = isWeekOff
