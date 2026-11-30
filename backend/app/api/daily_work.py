@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from typing import List, Optional
-from datetime import date, datetime
+from datetime import date, datetime, time
 
 from app.db.database import get_db
 from app.core.security import get_current_user
@@ -9,7 +9,7 @@ from app.models.profile import Profile
 from app.models.daily_work import DailyWorkEntry
 from app.models.report import AuditLog
 from app.schemas.daily_work import DailyWorkCreate, DailyWorkUpdate, DailyWorkResponse
-from app.services.schedule_service import get_now_ist
+from app.services.schedule_service import get_now_ist, get_day_leave_context
 
 router = APIRouter(prefix="/work", tags=["Daily Work Management"])
 
@@ -59,12 +59,43 @@ def list_daily_work(
         ))
     return result
 
+def _validate_work_slot_allowed(db: Session, employee_id: str, work_date: date, start_time: Optional[time], end_time: Optional[time]):
+    """Prevents activity logging on full-day leaves/offs or during approved half-day/permission windows."""
+    ctx = get_day_leave_context(db, employee_id, work_date)
+    if ctx["is_full_day_off"]:
+        label = (ctx["off_kind"] or "leave").replace("_", " ").title()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Daily activity logging is disabled on an approved {label} date."
+        )
+    if ctx["off_kind"] == "half_day_morning" and start_time and start_time < time(13, 30):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Morning Half-Day Leave is approved. You can only log afternoon activities (from 1:30 PM onwards)."
+        )
+    if ctx["off_kind"] == "half_day_afternoon" and start_time and start_time >= time(13, 30):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Afternoon Half-Day Leave is approved. You can only log morning activities (before 1:30 PM)."
+        )
+    if ctx["off_kind"] == "permission" and start_time and ctx["permission_start"] and ctx["permission_end"]:
+        p_start = datetime.strptime(ctx["permission_start"], "%H:%M").time()
+        p_end = datetime.strptime(ctx["permission_end"], "%H:%M").time()
+        slot_end = end_time or start_time
+        if start_time < p_end and slot_end > p_start:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Approved Permission ({ctx['permission_start']} - {ctx['permission_end']}) covers this time slot."
+            )
+
+
 @router.post("", response_model=DailyWorkResponse)
 def create_daily_work(
     payload: DailyWorkCreate,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
+    _validate_work_slot_allowed(db, current_user.id, payload.work_date, payload.start_time, payload.end_time)
     entry = DailyWorkEntry(
         employee_id=current_user.id,
         work_date=payload.work_date,

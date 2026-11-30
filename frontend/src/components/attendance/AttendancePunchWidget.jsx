@@ -11,6 +11,10 @@ export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrect
   const isCheckedIn = !!att?.check_in_time;
   const isCheckedOut = !!att?.check_out_time;
   const canCheckIn = todayStatus?.can_check_in;
+  const leaveCtx = todayStatus?.day_leave_context;
+  const isFullDayOff = !!leaveCtx?.is_full_day_off;
+  const isMorningHalfOff = leaveCtx?.off_kind === 'half_day_morning';
+  const isPermission = leaveCtx?.off_kind === 'permission';
 
   const handleCheckIn = async () => {
     setLoading(true);
@@ -94,7 +98,7 @@ export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrect
       )}
 
       {/* Notice if testing mode is active */}
-      {todayStatus?.testing_mode && (
+      {todayStatus?.testing_mode && !isFullDayOff && (
         <div className="mt-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs flex items-center gap-2 font-medium">
           <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
           <span>
@@ -103,8 +107,52 @@ export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrect
         </div>
       )}
 
+      {/* Notice if on approved full-day leave / weekly off / holiday */}
+      {isFullDayOff && (
+        <div className="mt-4 p-3.5 rounded-2xl bg-purple-50 border border-purple-200 text-purple-900 text-xs flex items-start gap-2">
+          <AlertCircle className="h-4 w-4 text-purple-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold">
+              {leaveCtx.off_kind === 'weekly_off'
+                ? 'Approved Weekly Off Today'
+                : leaveCtx.off_kind === 'holiday'
+                ? `Holiday Today: ${leaveCtx.reason || 'Company Holiday'}`
+                : 'Approved Full-Day Leave Today'}
+            </p>
+            <p className="text-purple-800 mt-0.5">
+              Attendance check-in and daily activity logging are disabled for today.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Notice if on morning half-day leave */}
+      {!isFullDayOff && !isCheckedIn && isMorningHalfOff && (
+        <div className="mt-4 p-3 rounded-2xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs flex items-start gap-2">
+          <Clock className="h-4 w-4 text-indigo-600 shrink-0 mt-0.5" />
+          <div>
+            <p className="font-bold">Morning Half-Day Leave Approved (9:00 AM – 1:30 PM)</p>
+            <p className="text-indigo-800 mt-0.5">
+              {canCheckIn
+                ? 'Afternoon check-in is open now. On-time until 1:30 PM IST.'
+                : 'Afternoon shift check-in opens at 1:00 PM IST.'}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Notice if approved 1-2h permission */}
+      {!isFullDayOff && isPermission && (
+        <div className="mt-4 p-3 rounded-2xl bg-cyan-50 border border-cyan-200 text-cyan-900 text-xs flex items-center gap-2 font-medium">
+          <Clock className="h-4 w-4 text-cyan-600 shrink-0" />
+          <span>
+            <b>Approved Permission ({leaveCtx.permission_start || '--'} – {leaveCtx.permission_end || '--'}):</b> Check-in is open for your working hours.
+          </span>
+        </div>
+      )}
+
       {/* Notice if before 8:45 AM window and not checked in */}
-      {!isCheckedIn && !canCheckIn && !todayStatus?.testing_mode && (
+      {!isFullDayOff && !isMorningHalfOff && !isCheckedIn && !canCheckIn && !todayStatus?.testing_mode && (
         <div className="mt-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
           <Clock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
           <div>
@@ -140,11 +188,17 @@ export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrect
         {!isCheckedIn ? (
           <button
             onClick={handleCheckIn}
-            disabled={loading}
-            className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-solar-500 hover:bg-solar-600 text-white font-bold text-sm shadow-md shadow-amber-500/20 disabled:opacity-50 transition-all cursor-pointer"
+            disabled={loading || isFullDayOff || (isMorningHalfOff && !canCheckIn)}
+            className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-solar-500 hover:bg-solar-600 text-white font-bold text-sm shadow-md shadow-amber-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition-all cursor-pointer"
           >
             <LogIn className="h-4 w-4" />
-            {loading ? 'Processing...' : 'Punch Check In'}
+            {loading
+              ? 'Processing...'
+              : isFullDayOff
+              ? 'Check-In Disabled (On Leave / Off)'
+              : isMorningHalfOff && !canCheckIn
+              ? 'Check-In Opens at 1:00 PM'
+              : 'Punch Check In'}
           </button>
         ) : !isCheckedOut ? (
           <button

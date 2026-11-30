@@ -9,7 +9,7 @@ from sqlalchemy import and_
 from app.models.attendance import AttendanceRecord, LunchRecord
 from app.models.request import CorrectionRequest
 from app.models.profile import Profile
-from app.services.schedule_service import get_now_ist, to_ist, check_day_status, IST
+from app.services.schedule_service import get_now_ist, to_ist, check_day_status, get_day_leave_context, IST
 from app.core.config import settings
 
 def process_check_in(
@@ -43,14 +43,29 @@ def process_check_in(
             detail=f"You have already checked in today at {existing.check_in_time.astimezone(IST).strftime('%I:%M %p')}."
         )
 
+    # 1b. Check approved leave / weekly-off / half-day rules
+    day_ctx = get_day_leave_context(db, employee.id, today)
+    if day_ctx["is_full_day_off"]:
+        label = (day_ctx["off_kind"] or "leave").replace("_", " ").title()
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Check-in is disabled today ({label})."
+        )
+
     # 2. Check time window
     time_val = now.time()
-    window_open = time(8, 45)
-    work_start = time(9, 0)
+    is_morning_half_off = (day_ctx["off_kind"] == "half_day_morning")
+    window_open = time(13, 0) if is_morning_half_off else time(8, 45)
+    work_start = time(13, 30) if is_morning_half_off else time(9, 0)
 
     # If testing mode is active and this is a live user action (custom_time is None), allow anytime!
     if not (custom_time is None and settings.TEST_MODE_OPEN_WINDOWS):
         if time_val < window_open:
+            if is_morning_half_off:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Morning Half-Day Leave is approved. Afternoon check-in opens at 1:00 PM IST."
+                )
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Check-in window opens at 8:45 AM IST. Current time is {time_val.strftime('%I:%M %p')}."
@@ -58,11 +73,10 @@ def process_check_in(
 
     # 3. Calculate punctuality
     late_minutes = 0
-    attendance_status = "present"
+    attendance_status = "half_day" if day_ctx["off_kind"] in ["half_day_morning", "half_day_afternoon"] else "present"
 
     if time_val > work_start:
         attendance_status = "late"
-        # Calculate diff from 9:00 AM
         today_work_start = datetime.combine(today, work_start).replace(tzinfo=IST)
         diff = now - today_work_start
         late_minutes = max(0, int(diff.total_seconds() // 60))
@@ -126,8 +140,9 @@ def process_check_out(
             detail=f"You have already checked out today at {record.check_out_time.astimezone(IST).strftime('%I:%M %p')}."
         )
 
+    day_ctx = get_day_leave_context(db, employee.id, today)
     time_val = now.time()
-    window_open = time(18, 0)
+    window_open = time(13, 15) if day_ctx["off_kind"] == "half_day_afternoon" else time(18, 0)
     window_close = time(19, 0)
 
     # If testing mode is active and this is a live user action (custom_time is None), allow anytime!
@@ -293,6 +308,7 @@ def get_employee_today_status(db: Session, employee: Profile) -> Dict[str, Any]:
     time_val = now.time()
 
     day_info = check_day_status(db, employee.id, today)
+    day_ctx = get_day_leave_context(db, employee.id, today)
 
     record = db.query(AttendanceRecord).filter(
         AttendanceRecord.employee_id == employee.id,
@@ -305,14 +321,18 @@ def get_employee_today_status(db: Session, employee: Profile) -> Dict[str, Any]:
     can_lunch_out = False
     can_lunch_in = False
 
-    # Check-in is open anytime from 08:45 AM IST onwards (after 9:00 AM is marked late)
-    is_in_checkin_window = (time_val >= time(8, 45))
-    # Check-out window is 18:00 to 19:00
-    is_in_checkout_window = (time(18, 0) <= time_val <= time(19, 0))
+    # Check-in is open anytime from 08:45 AM IST onwards (or 1:00 PM if morning half-day leave)
+    # Disabled completely on full-day leave / weekly off / holiday
+    if day_ctx["is_full_day_off"]:
+        is_in_checkin_window = False
+    elif day_ctx["off_kind"] == "half_day_morning":
+        is_in_checkin_window = (time_val >= time(13, 0)) or bool(settings.TEST_MODE_OPEN_WINDOWS)
+    else:
+        is_in_checkin_window = (time_val >= time(8, 45)) or bool(settings.TEST_MODE_OPEN_WINDOWS)
 
-    if settings.TEST_MODE_OPEN_WINDOWS:
-        is_in_checkin_window = True
-        is_in_checkout_window = True
+    # Check-out window is 18:00 to 19:00 (or 13:15 to 19:00 on afternoon half-day leave)
+    checkout_open = time(13, 15) if day_ctx["off_kind"] == "half_day_afternoon" else time(18, 0)
+    is_in_checkout_window = (checkout_open <= time_val <= time(19, 0)) or bool(settings.TEST_MODE_OPEN_WINDOWS)
 
     if not record or not record.check_in_time:
         current_state = "not_checked_in"
@@ -356,5 +376,6 @@ def get_employee_today_status(db: Session, employee: Profile) -> Dict[str, Any]:
         "can_lunch_in": can_lunch_in,
         "server_time_ist": now.strftime("%Y-%m-%d %I:%M:%S %p %Z"),
         "has_unresolved_correction": has_unresolved_correction,
-        "testing_mode": settings.TEST_MODE_OPEN_WINDOWS
+        "testing_mode": settings.TEST_MODE_OPEN_WINDOWS,
+        "day_leave_context": day_ctx
     }

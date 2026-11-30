@@ -19,7 +19,7 @@ from app.models.attendance import AttendanceRecord, LunchRecord
 from app.models.daily_work import DailyWorkEntry
 from app.models.request import CorrectionRequest, LeaveRequest
 from app.models.schedule import Holiday, ScheduleOverride, EmployeeSchedule
-from app.services.schedule_service import check_day_status, calculate_working_days, IST
+from app.services.schedule_service import check_day_status, calculate_working_days, get_day_leave_context, IST
 from sqlalchemy.orm import joinedload
 
 HOURLY_SLOTS = [
@@ -240,6 +240,8 @@ def get_employee_range_data(db: Session, employee: Profile, start_date: date, en
         elif record:
             status_label = record.status.capitalize()
 
+        day_leave_ctx = get_day_leave_context(db, employee.id, current)
+
         item = {
             "employee_id": str(employee.id),
             "employee_code": employee.employee_id,
@@ -249,6 +251,7 @@ def get_employee_range_data(db: Session, employee: Profile, start_date: date, en
             "attendance_status": status_label,
             "is_weekly_off": is_off,
             "is_holiday": is_holiday,
+            "leave_context": day_leave_ctx,
             "check_in_time": format_time_ist(record.check_in_time) if record else "--",
             "check_out_time": format_time_ist(record.check_out_time) if record else "--",
             "late_minutes": record.late_minutes if record else 0,

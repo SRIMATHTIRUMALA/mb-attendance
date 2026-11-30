@@ -63,7 +63,7 @@ export const AttendanceReview = () => {
     return now.toLocaleDateString('en-CA'); // YYYY-MM-DD
   };
 
-  // Main Mode: 'single' (Daily) | 'cycle' (Monthly Attendance) | 'leaves' (Leave Approvals) | 'all' (All History)
+  // Main Mode: 'single' (Daily) | 'cycle' (Monthly Attendance) | 'leaves' (Leave Approvals)
   const [dateMode, setDateMode] = useState('cycle');
   const [selectedDate, setSelectedDate] = useState(getTodayStr());
 
@@ -155,6 +155,10 @@ export const AttendanceReview = () => {
       setCycleLoading(false);
     }
   };
+
+  useEffect(() => {
+    getEmployees().then((data) => setEmployees(data || [])).catch(() => {});
+  }, []);
 
   useEffect(() => {
     if (dateMode === 'cycle') {
@@ -407,20 +411,6 @@ export const AttendanceReview = () => {
                   {leaves.length}
                 </span>
               )}
-            </button>
-
-            <button
-              onClick={() => {
-                setDateMode('all');
-                setCurrentPage(1);
-              }}
-              className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
-                dateMode === 'all'
-                  ? 'bg-white text-slate-900 shadow-sm font-black'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              All History
             </button>
           </div>
         </div>
@@ -753,7 +743,7 @@ export const AttendanceReview = () => {
       {/* ============================================================== */}
       {/* 3. DAILY VIEW / ALL HISTORY VIEW                                */}
       {/* ============================================================== */}
-      {(dateMode === 'single' || dateMode === 'all') && (
+      {dateMode === 'single' && (
         <div className="space-y-6">
           {/* Daily Metrics Ribbon */}
           <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">

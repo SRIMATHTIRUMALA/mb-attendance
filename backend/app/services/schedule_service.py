@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, date, time
 from typing import Optional, Tuple, Dict, Any, List
 from zoneinfo import ZoneInfo
@@ -5,6 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import and_, or_
 
 from app.models.schedule import Shift, EmployeeSchedule, ScheduleOverride, Holiday
+from app.models.request import LeaveRequest
 from app.models.profile import Profile
 from app.core.config import settings
 
@@ -98,3 +100,88 @@ def calculate_working_days(db: Session, employee_id: str, start_date: date, end_
             working_days += 1
         current += timedelta(days=1)
     return working_days
+
+
+def parse_permission_window(reason: Optional[str]) -> Tuple[Optional[str], Optional[str]]:
+    """Extracts (HH:MM, HH:MM) from '[PERMISSION: HH:MM to HH:MM] ...'."""
+    if not reason:
+        return None, None
+    m = re.search(r"\[PERMISSION:\s*(\d{2}:\d{2})\s+to\s+(\d{2}:\d{2})\]", reason)
+    if m:
+        return m.group(1), m.group(2)
+    return None, None
+
+
+def get_day_leave_context(db: Session, employee_id: str, target_date: date) -> Dict[str, Any]:
+    """
+    Returns approved leave / half-day / permission / weekly-off context for a given employee and date.
+    Used to gate attendance punches and daily activity logging.
+    """
+    day_info = check_day_status(db, employee_id, target_date)
+    if day_info["is_holiday"]:
+        return {
+            "is_full_day_off": True,
+            "off_kind": "holiday",
+            "reason": day_info["holiday_name"] or "Company Holiday",
+            "permission_start": None,
+            "permission_end": None,
+        }
+    if day_info["is_weekly_off"]:
+        return {
+            "is_full_day_off": True,
+            "off_kind": "weekly_off",
+            "reason": day_info["reason"] or "Weekly Off",
+            "permission_start": None,
+            "permission_end": None,
+        }
+
+    approved_leave = db.query(LeaveRequest).filter(
+        LeaveRequest.employee_id == employee_id,
+        LeaveRequest.status == "approved",
+        LeaveRequest.start_date <= target_date,
+        LeaveRequest.end_date >= target_date
+    ).order_by(LeaveRequest.created_at.desc()).first()
+
+    if not approved_leave:
+        return {
+            "is_full_day_off": False,
+            "off_kind": None,
+            "reason": None,
+            "permission_start": None,
+            "permission_end": None,
+        }
+
+    ltype = (approved_leave.leave_type or "").lower()
+    if "weekly_off" in ltype:
+        return {
+            "is_full_day_off": True,
+            "off_kind": "weekly_off",
+            "reason": approved_leave.reason,
+            "permission_start": None,
+            "permission_end": None,
+        }
+    if "permission" in ltype:
+        p_start, p_end = parse_permission_window(approved_leave.reason)
+        return {
+            "is_full_day_off": False,
+            "off_kind": "permission",
+            "reason": approved_leave.reason,
+            "permission_start": p_start,
+            "permission_end": p_end,
+        }
+    if "half" in ltype:
+        half_kind = "half_day_afternoon" if "afternoon" in ltype else "half_day_morning"
+        return {
+            "is_full_day_off": False,
+            "off_kind": half_kind,
+            "reason": approved_leave.reason,
+            "permission_start": None,
+            "permission_end": None,
+        }
+    return {
+        "is_full_day_off": True,
+        "off_kind": "full_day_leave",
+        "reason": approved_leave.reason,
+        "permission_start": None,
+        "permission_end": None,
+    }

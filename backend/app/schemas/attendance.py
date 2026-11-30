@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import Optional, List, Union
+from typing import Optional, List, Union, Dict, Any
 from uuid import UUID
 from datetime import date, datetime, time
 from decimal import Decimal
@@ -68,3 +68,4 @@ class TodayStatusResponse(BaseModel):
     server_time_ist: str
     has_unresolved_correction: Optional[bool] = False
     testing_mode: Optional[bool] = False
+    day_leave_context: Optional[Dict[str, Any]] = None

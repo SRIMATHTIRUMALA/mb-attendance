@@ -349,20 +349,36 @@ export const WeeklySheet = () => {
                 weeklyData?.daily_items?.map((day) => {
                   const dateObj = new Date(day.date + 'T00:00:00');
                   const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'short' });
-                  const isWeekOff = day.is_weekly_off || day.attendance_status === 'WEEK OFF';
+                  const leaveCtx = day.leave_context || {};
+                  const isWeekOff = day.is_weekly_off || day.attendance_status === 'WEEK OFF' || leaveCtx.off_kind === 'weekly_off';
+                  const isFullLeave = leaveCtx.off_kind === 'full_day_leave' || leaveCtx.off_kind === 'holiday' || (day.attendance_status || '').toLowerCase() === 'on_leave';
 
-                  if (isWeekOff) {
+                  if (isWeekOff || isFullLeave) {
+                    const bannerLabel = isWeekOff
+                      ? 'WEEK OFF'
+                      : leaveCtx.off_kind === 'holiday'
+                      ? `HOLIDAY — ${leaveCtx.reason || 'COMPANY HOLIDAY'}`
+                      : 'ON APPROVED LEAVE (ACTIVITY SHEET DISABLED)';
+                    const rowTone = isWeekOff
+                      ? 'bg-sky-50 border-b border-sky-200'
+                      : 'bg-purple-50 border-b border-purple-200';
+                    const cellTone = isWeekOff
+                      ? 'border-r border-sky-200 bg-sky-100/60'
+                      : 'border-r border-purple-200 bg-purple-100/60';
+                    const textTone = isWeekOff ? 'text-sky-800' : 'text-purple-800';
+                    const bgBannerTone = isWeekOff ? 'bg-sky-100/30' : 'bg-purple-100/30';
+
                     return (
-                      <tr key={day.date} className="bg-sky-50 border-b border-sky-200">
-                        <td className="p-3 text-center font-bold text-slate-900 border-r border-sky-200 bg-sky-100/60">
+                      <tr key={day.date} className={rowTone}>
+                        <td className={`p-3 text-center font-bold text-slate-900 ${cellTone}`}>
                           <div>{day.date}</div>
-                          <div className="text-[10px] text-sky-800 font-bold uppercase">{dayName}</div>
+                          <div className={`text-[10px] font-bold uppercase ${textTone}`}>{dayName}</div>
                         </td>
                         <td
                           colSpan={9}
-                          className="p-4 text-center font-black text-sky-800 text-sm tracking-widest uppercase bg-sky-100/30"
+                          className={`p-4 text-center font-black text-xs sm:text-sm tracking-widest uppercase ${textTone} ${bgBannerTone}`}
                         >
-                          WEEK OFF
+                          {bannerLabel}
                         </td>
                       </tr>
                     );
@@ -405,13 +421,30 @@ export const WeeklySheet = () => {
                         }
 
                         const entry = getEntryForSlot(day, col);
+                        const isHalfMorningOff = leaveCtx.off_kind === 'half_day_morning' && col.start < '13:30';
+                        const isHalfAfternoonOff = leaveCtx.off_kind === 'half_day_afternoon' && col.start >= '13:30';
+                        const isPermissionSlot =
+                          leaveCtx.off_kind === 'permission' &&
+                          leaveCtx.permission_start &&
+                          leaveCtx.permission_end &&
+                          col.start < leaveCtx.permission_end &&
+                          col.end > leaveCtx.permission_start;
+                        const slotDisabledLabel = (isHalfMorningOff || isHalfAfternoonOff)
+                          ? 'HALF DAY OFF'
+                          : isPermissionSlot
+                          ? 'PERMISSION'
+                          : null;
 
                         return (
                           <td
                             key={col.key}
                             className="p-2.5 align-top relative group min-h-[60px]"
                           >
-                            {entry ? (
+                            {slotDisabledLabel && !entry ? (
+                              <div className="w-full h-full min-h-[50px] rounded-xl bg-slate-100/90 border border-slate-200 flex items-center justify-center text-[10px] font-bold tracking-wider text-slate-500 select-none">
+                                {slotDisabledLabel}
+                              </div>
+                            ) : entry ? (
                               <div
                                 onClick={() => openSlotModal(day.date, col, entry)}
                                 className="p-2 rounded-xl bg-amber-50/80 hover:bg-amber-100/80 border border-amber-200/80 cursor-pointer transition-all text-xs shadow-xs"
