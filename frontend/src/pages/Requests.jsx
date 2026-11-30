@@ -155,13 +155,20 @@ export const Requests = () => {
     setSubmitting(true);
     try {
       if (category === 'full_day') {
+        const isWeeklyOff = leaveSubtype === 'weekly_off';
         await createLeaveRequest({
-          leave_type: `full_day_${leaveSubtype}`,
+          leave_type: isWeeklyOff ? 'weekly_off' : `full_day_${leaveSubtype}`,
           start_date: startDate,
           end_date: endDate || startDate,
-          reason: `[${leaveSubtype.toUpperCase()} LEAVE] ${reason.trim()}`,
+          reason: isWeeklyOff
+            ? `[WEEKLY OFF] ${reason.trim()}`
+            : `[${leaveSubtype.toUpperCase()} LEAVE] ${reason.trim()}`,
         });
-        setSubmitMsg('Full day leave request submitted to Sir for review!');
+        setSubmitMsg(
+          isWeeklyOff
+            ? 'Weekly off request submitted to Sir for review!'
+            : 'Full day leave request submitted to Sir for review!'
+        );
       } else if (category === 'half_day') {
         const sessionLabel =
           halfDaySession === 'morning'
@@ -255,6 +262,14 @@ export const Requests = () => {
   const formatRequestTypeBadge = (item) => {
     if (item.kind === 'leave') {
       const lt = (item.leave_type || '').toLowerCase();
+      if (lt.includes('weekly_off')) {
+        return (
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+            <Calendar className="h-3 w-3" />
+            Weekly Off
+          </span>
+        );
+      }
       if (lt.includes('half')) {
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
@@ -402,6 +417,7 @@ export const Requests = () => {
                     <option value="casual">Casual Leave</option>
                     <option value="sick">Sick / Medical Leave</option>
                     <option value="personal">Planned Personal Leave</option>
+                    <option value="weekly_off">Weekly Off (Flexible Off Day)</option>
                   </select>
                 </div>
 

@@ -20,7 +20,7 @@ export const Employees = () => {
   const [designation, setDesignation] = useState('Business Analyst');
   const [role, setRole] = useState('employee');
   const [employmentType, setEmploymentType] = useState('employee');
-  const [weeklyOff, setWeeklyOff] = useState(6); // 6=Sunday
+  const [weeklyOff, setWeeklyOff] = useState(-1); // -1=Flexible (No Fixed Day)
   const [activeCategoryTab, setActiveCategoryTab] = useState('employee'); // 'employee' | 'intern' | 'all'
   const [error, setError] = useState(null);
 
@@ -369,7 +369,8 @@ export const Employees = () => {
                 onChange={(e) => setWeeklyOff(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200"
               >
-                <option value="6">Sunday (Default)</option>
+                <option value="-1">Flexible (No Fixed Day)</option>
+                <option value="6">Sunday</option>
                 <option value="0">Monday</option>
                 <option value="1">Tuesday</option>
                 <option value="2">Wednesday</option>

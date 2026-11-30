@@ -5,10 +5,11 @@ import { Logo } from '../components/common/Logo';
 import { UserPlus, AlertCircle, CheckCircle, ArrowLeft, Briefcase, GraduationCap } from 'lucide-react';
 
 const WEEKDAYS = [
-  { value: 6, label: 'Sunday (Standard Off)' },
+  { value: -1, label: 'Flexible (No Fixed Day)' },
+  { value: 6, label: 'Sunday' },
   { value: 0, label: 'Monday' },
   { value: 1, label: 'Tuesday' },
-  { value: 2, label: 'Wednesday (Mid-week Off)' },
+  { value: 2, label: 'Wednesday' },
   { value: 3, label: 'Thursday' },
   { value: 4, label: 'Friday' },
   { value: 5, label: 'Saturday' },
@@ -32,7 +33,7 @@ export const Register = () => {
     designation: 'Business Analyst',
     employment_type: 'employee',
     phone: '',
-    weekly_off_day: 6,
+    weekly_off_day: -1,
     password: '',
     confirm_password: '',
   });

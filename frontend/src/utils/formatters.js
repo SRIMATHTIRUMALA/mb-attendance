@@ -19,6 +19,9 @@ export const formatTime = (isoStr) => {
 };
 
 export const getDayName = (dayIndex) => {
+  if (dayIndex === -1 || dayIndex === null || dayIndex === undefined) {
+    return 'Flexible (No Fixed Day)';
+  }
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  return days[dayIndex] || 'Unknown';
+  return days[dayIndex] || 'Flexible (No Fixed Day)';
 };

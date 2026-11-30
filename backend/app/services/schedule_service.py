@@ -22,9 +22,9 @@ def to_ist(dt: datetime) -> datetime:
 
 def get_employee_weekly_off_day(db: Session, employee_id: str, target_date: date) -> int:
     """
-    Returns the weekly off day index (0=Mon...6=Sun) active for the employee on target_date.
-    Checks effective-dated employee_schedules.
-    Defaults to 6 (Sunday) if no schedule record exists.
+    Returns the weekly off day index (0=Mon...6=Sun, or -1 for Flexible/No Fixed Day)
+    active for the employee on target_date.
+    Defaults to -1 (Flexible / No Fixed Day) if no schedule record exists.
     """
     schedule = db.query(EmployeeSchedule).filter(
         EmployeeSchedule.employee_id == employee_id,
@@ -37,7 +37,7 @@ def get_employee_weekly_off_day(db: Session, employee_id: str, target_date: date
 
     if schedule:
         return schedule.weekly_off_day
-    return 6 # Sunday default
+    return -1 # Flexible (no fixed weekly off)
 
 def check_day_status(db: Session, employee_id: str, target_date: date) -> Dict[str, Any]:
     """
@@ -72,9 +72,9 @@ def check_day_status(db: Session, employee_id: str, target_date: date) -> Dict[s
             "reason": override.reason or ("Override: Working Day" if override.is_working_day else "Override: Weekly Off")
         }
 
-    # 3. Check regular recurring weekly off
+    # 3. Check regular recurring weekly off (-1 means flexible / no fixed off)
     weekly_off_day = get_employee_weekly_off_day(db, employee_id, target_date)
-    is_off = (target_date.weekday() == weekly_off_day)
+    is_off = (weekly_off_day is not None and 0 <= weekly_off_day <= 6 and target_date.weekday() == weekly_off_day)
 
     return {
         "is_working_day": not is_off,

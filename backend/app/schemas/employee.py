@@ -13,7 +13,7 @@ class EmployeeBase(BaseModel):
     joining_date: Optional[date] = None
     is_active: bool = True
     phone: Optional[str] = None
-    weekly_off_day: int = 6 # Default Sunday (0=Mon, 6=Sun)
+    weekly_off_day: int = -1 # Default Flexible (-1=No Fixed Day, 0=Mon..6=Sun)
 
 class EmployeeCreate(EmployeeBase):
     password: Optional[str] = "MBSolar@2026" # Initial temporary password if registering
@@ -58,7 +58,7 @@ class EmployeeResponse(BaseModel):
     joining_date: date
     is_active: bool
     phone: Optional[str] = None
-    current_weekly_off: Optional[int] = 6
+    current_weekly_off: Optional[int] = -1
     created_at: datetime
 
     class Config:

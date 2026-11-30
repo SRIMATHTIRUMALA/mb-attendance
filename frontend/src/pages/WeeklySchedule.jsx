@@ -29,7 +29,7 @@ export const WeeklySchedule = () => {
   }, []);
 
   const activeSchedule = schedules.length > 0 ? schedules[0] : null;
-  const offDayName = activeSchedule ? getDayName(activeSchedule.weekly_off_day) : 'Sunday';
+  const offDayName = activeSchedule ? getDayName(activeSchedule.weekly_off_day) : 'Flexible (No Fixed Day)';
 
   const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
@@ -64,7 +64,7 @@ export const WeeklySchedule = () => {
         <h3 className="text-sm font-bold text-slate-900 mb-4">Standard Weekly Schedule</h3>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3">
           {daysOfWeek.map((day, idx) => {
-            const isOff = activeSchedule ? activeSchedule.weekly_off_day === idx : idx === 6;
+            const isOff = activeSchedule && activeSchedule.weekly_off_day >= 0 ? activeSchedule.weekly_off_day === idx : false;
             return (
               <div
                 key={day}

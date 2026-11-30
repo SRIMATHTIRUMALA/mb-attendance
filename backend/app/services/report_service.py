@@ -145,7 +145,7 @@ def get_employee_range_data(db: Session, employee: Profile, start_date: date, en
         for s in schedules:
             if s.effective_from <= d and (s.effective_to is None or s.effective_to >= d):
                 return s.weekly_off_day
-        return 6  # Sunday default
+        return -1  # Flexible (no fixed weekly off)
 
     # 4. Bulk prefetch attendance records with lunch records
     records_list = db.query(AttendanceRecord).options(
@@ -197,7 +197,7 @@ def get_employee_range_data(db: Session, employee: Profile, start_date: date, en
             holiday_name = None
         else:
             off_day = get_off_day_for_date(current)
-            is_off = (current.weekday() == off_day)
+            is_off = (off_day is not None and 0 <= off_day <= 6 and current.weekday() == off_day)
             is_working = not is_off
             is_holiday = False
             holiday_name = None

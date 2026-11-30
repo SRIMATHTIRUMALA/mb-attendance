@@ -183,7 +183,25 @@ def review_leave_request(
             ).first()
 
             ltype = (leave.leave_type or "").lower()
-            if "half" in ltype:
+            if "weekly_off" in ltype:
+                att_status = "weekly_off"
+                mode = "weekly_off_approved"
+                existing_ov = db.query(ScheduleOverride).filter(
+                    ScheduleOverride.employee_id == leave.employee_id,
+                    ScheduleOverride.override_date == curr
+                ).first()
+                if existing_ov:
+                    existing_ov.is_working_day = False
+                    existing_ov.reason = leave.reason or "Approved Weekly Off"
+                else:
+                    db.add(ScheduleOverride(
+                        employee_id=leave.employee_id,
+                        override_date=curr,
+                        is_working_day=False,
+                        reason=leave.reason or "Approved Weekly Off",
+                        created_by=current_user.id
+                    ))
+            elif "half" in ltype:
                 att_status = "half_day"
                 mode = "half_day_approved"
             elif "permission" in ltype:

@@ -40,7 +40,7 @@ class RegisterRequest(BaseModel):
     designation: str = "Business Analyst"
     employment_type: str = "employee"  # 'employee' or 'intern'
     phone: Optional[str] = None
-    weekly_off_day: int = 6  # 0=Monday, 6=Sunday
+    weekly_off_day: int = -1  # -1=Flexible (No Fixed Day), 0=Monday..6=Sunday
     joining_date: Optional[date] = None
 
 class UserProfile(BaseModel):

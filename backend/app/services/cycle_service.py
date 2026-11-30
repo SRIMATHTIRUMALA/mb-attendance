@@ -11,6 +11,7 @@ from openpyxl.utils import get_column_letter
 from app.models.profile import Profile
 from app.models.attendance import AttendanceRecord
 from app.models.request import LeaveRequest
+from app.models.schedule import ScheduleOverride
 from app.services.schedule_service import get_employee_weekly_off_day, get_now_ist, to_ist
 
 def format_ist_time(dt: Optional[datetime]) -> Optional[str]:
@@ -100,7 +101,7 @@ def calculate_employee_cycle_data(
     ).all()
     att_by_date = {r.work_date: r for r in att_records}
 
-    # Fetch approved leaves
+    # Fetch approved leaves (separate weekly_off requests from regular leaves)
     approved_leaves = db.query(LeaveRequest).filter(
         LeaveRequest.employee_id == employee.id,
         LeaveRequest.status == "approved",
@@ -109,11 +110,24 @@ def calculate_employee_cycle_data(
     ).all()
 
     leave_dates = set()
+    weekly_off_leave_dates = set()
     for l in approved_leaves:
+        ltype = (l.leave_type or "").lower()
         curr = max(l.start_date, start_date)
         while curr <= min(l.end_date, end_date):
-            leave_dates.add(curr)
+            if "weekly_off" in ltype:
+                weekly_off_leave_dates.add(curr)
+            else:
+                leave_dates.add(curr)
             curr += timedelta(days=1)
+
+    # Fetch date-specific schedule overrides
+    overrides_list = db.query(ScheduleOverride).filter(
+        ScheduleOverride.employee_id == employee.id,
+        ScheduleOverride.override_date >= start_date,
+        ScheduleOverride.override_date <= end_date
+    ).all()
+    overrides_by_date = {ov.override_date: ov for ov in overrides_list}
 
     daily_records = []
     present_count = 0
@@ -132,9 +146,15 @@ def calculate_employee_cycle_data(
 
     while curr_date <= end_date:
         is_pre_joining = (curr_date < joining_date)
-        is_off = (curr_date.weekday() == weekly_off_day)
-        is_leave = (curr_date in leave_dates)
+        ov = overrides_by_date.get(curr_date)
         att = att_by_date.get(curr_date)
+        if ov is not None:
+            is_off = not ov.is_working_day
+        elif curr_date in weekly_off_leave_dates or (att and att.status == "weekly_off"):
+            is_off = True
+        else:
+            is_off = (weekly_off_day is not None and 0 <= weekly_off_day <= 6 and curr_date.weekday() == weekly_off_day)
+        is_leave = (curr_date in leave_dates)
         is_future = (curr_date > today)
 
         status_label = "upcoming"

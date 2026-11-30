@@ -115,8 +115,8 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
     db.add(new_profile)
     db.flush()
 
-    # 4. Create Employee Schedule (Flexible Weekly Off)
-    off_day = data.weekly_off_day if 0 <= data.weekly_off_day <= 6 else 6
+    # 4. Create Employee Schedule (Flexible Weekly Off: -1 = No Fixed Day, 0..6 = Mon..Sun)
+    off_day = data.weekly_off_day if -1 <= data.weekly_off_day <= 6 else -1
     schedule = EmployeeSchedule(
         id=uuid.uuid4(),
         employee_id=new_profile.id,
@@ -162,7 +162,7 @@ def get_me(
         "joining_date": current_user.joining_date,
         "is_active": current_user.is_active,
         "phone": current_user.phone,
-        "weekly_off_day": sched.weekly_off_day if sched else 6
+        "weekly_off_day": sched.weekly_off_day if sched else -1
     }
 
 @router.post("/change-password")

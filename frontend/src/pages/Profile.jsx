@@ -122,7 +122,7 @@ export const Profile = () => {
   };
 
   const initials = getInitials(profileData.full_name);
-  const weeklyOffName = getDayName(profileData.weekly_off_day ?? 6);
+  const weeklyOffName = getDayName(profileData.weekly_off_day ?? -1);
 
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
