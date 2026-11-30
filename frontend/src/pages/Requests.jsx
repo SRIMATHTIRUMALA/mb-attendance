@@ -47,6 +47,13 @@ const REQUEST_CATEGORIES = [
     accent: 'text-cyan-600 bg-cyan-50 border-cyan-200',
   },
   {
+    id: 'weekly_off',
+    title: 'Weekly Off',
+    subtitle: 'Pick your off day',
+    icon: CalendarCheck,
+    accent: 'text-sky-600 bg-sky-50 border-sky-200',
+  },
+  {
     id: 'correction',
     title: 'Punch Fix',
     subtitle: 'Missed or wrong punch',
@@ -189,6 +196,14 @@ export const Requests = () => {
           reason: `[PERMISSION: ${permFromTime} to ${permToTime}] ${reason.trim()}`,
         });
         setSubmitMsg('Permission request (1-2 hrs) submitted to Sir for review!');
+      } else if (category === 'weekly_off') {
+        await createLeaveRequest({
+          leave_type: 'weekly_off',
+          start_date: startDate,
+          end_date: startDate,
+          reason: `[WEEKLY OFF] ${reason.trim()}`,
+        });
+        setSubmitMsg('Weekly off request submitted to Sir for review!');
       } else if (category === 'correction') {
         await createCorrectionRequest({
           request_type: correctionType,
@@ -539,7 +554,28 @@ export const Requests = () => {
               </>
             )}
 
-            {/* 4. Punch Correction Fields */}
+            {/* 4. Weekly Off Fields */}
+            {category === 'weekly_off' && (
+              <>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    Weekly Off Date *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                  />
+                </div>
+                <p className="text-[11px] text-slate-500 bg-sky-50/70 border border-sky-100 rounded-xl px-3 py-2">
+                  Pick the date you want to take as your Weekly Off. Once Sir approves, it counts as Weekly Off (not Leave or Absent).
+                </p>
+              </>
+            )}
+
+            {/* 5. Punch Correction Fields */}
             {category === 'correction' && (
               <>
                 <div>

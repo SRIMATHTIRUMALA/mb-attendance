@@ -704,9 +704,15 @@ export const AttendanceReview = () => {
                           {l.start_date !== l.end_date && ` to ${formatDate(l.end_date)}`}
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap">
-                          <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200 capitalize">
-                            {l.leave_type} Leave
-                          </span>
+                          {l.leave_type === 'weekly_off' ? (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
+                              Weekly Off
+                            </span>
+                          ) : (
+                            <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-800 border border-purple-200 capitalize">
+                              {(l.leave_type || '').replace(/_/g, ' ')}
+                            </span>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-slate-600 max-w-sm">{l.reason}</td>
                         <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
