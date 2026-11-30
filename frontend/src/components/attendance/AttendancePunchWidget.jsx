@@ -103,14 +103,14 @@ export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrect
         </div>
       )}
 
-      {/* Notice if after 10:00 AM window and not checked in */}
+      {/* Notice if before 8:45 AM window and not checked in */}
       {!isCheckedIn && !canCheckIn && !todayStatus?.testing_mode && (
         <div className="mt-4 p-3 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
           <Clock className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
           <div>
-            <p className="font-bold">Standard morning check-in window (8:45 AM – 10:00 AM) has passed.</p>
+            <p className="font-bold">Check-in opens at 8:45 AM IST.</p>
             <p className="text-amber-800 mt-0.5">
-              Click <b className="text-amber-900 font-bold">Punch Check In</b> below or <b>Submit Correction</b> to record your late arrival for approval.
+              You can punch Check In anytime from 8:45 AM onwards (arrivals after 9:00 AM are marked Late).
             </p>
           </div>
         </div>
@@ -123,7 +123,7 @@ export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrect
           <p className="text-xl font-black text-slate-900 mt-1">
             {isCheckedIn ? formatTime(att.check_in_time) : '--:--'}
           </p>
-          <p className="text-[11px] text-slate-500 mt-1">Normal Window: 8:45 AM – 10:00 AM</p>
+          <p className="text-[11px] text-slate-500 mt-1">Opens 8:45 AM • On-time until 9:00 AM</p>
         </div>
 
         <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100">
@@ -144,7 +144,7 @@ export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrect
             className="flex-1 flex items-center justify-center gap-2 py-3 px-4 rounded-2xl bg-solar-500 hover:bg-solar-600 text-white font-bold text-sm shadow-md shadow-amber-500/20 disabled:opacity-50 transition-all cursor-pointer"
           >
             <LogIn className="h-4 w-4" />
-            {loading ? 'Processing...' : (canCheckIn ? 'Punch Check In' : 'Punch Check In (Late Arrival)')}
+            {loading ? 'Processing...' : 'Punch Check In'}
           </button>
         ) : !isCheckedOut ? (
           <button

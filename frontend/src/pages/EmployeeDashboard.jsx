@@ -206,7 +206,7 @@ export const EmployeeDashboard = () => {
                 onChange={(e) => setCorrectionType(e.target.value)}
                 className="w-full px-3 py-2 rounded-xl border border-slate-200"
               >
-                <option value="check_in">Late Check-in (after 10:00 AM)</option>
+                <option value="check_in">Missed / Wrong Check-in Time</option>
                 <option value="check_out">Late Checkout (after 7:00 PM)</option>
                 <option value="lunch_out">Lunch Out Correction</option>
                 <option value="lunch_in">Lunch In Correction</option>

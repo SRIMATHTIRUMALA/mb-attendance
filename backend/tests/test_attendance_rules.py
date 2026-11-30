@@ -41,16 +41,18 @@ def test_rule_2_check_in_late(client, emp1_token):
     assert data["status"] == "late"
     assert data["late_minutes"] == 30
 
-# Rule 3: Employee tries normal Check In after 10:00 AM — Request required
-def test_rule_3_check_in_after_window_requires_request(client, emp1_token):
+# Rule 3: Employee checks in after 10:00 AM — Allowed and automatically marked Late
+def test_rule_3_check_in_after_10am_allowed_and_marked_late(client, emp1_token):
     ts = make_ist_dt(2026, 11, 23, 10, 15)
     response = client.post(
         "/api/attendance/check-in",
         headers={"Authorization": f"Bearer {emp1_token}"},
         json={"timestamp": ts}
     )
-    assert response.status_code == 400
-    assert "Correction Request" in response.json()["detail"]
+    assert response.status_code == 200
+    data = response.json()
+    assert data["status"] == "late"
+    assert data["late_minutes"] == 75
 
 # Rule 4: Employee attempts Check Out before 6:00 PM — Blocked
 def test_rule_4_checkout_before_6pm_blocked(client, emp1_token):

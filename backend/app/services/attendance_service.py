@@ -19,11 +19,9 @@ def process_check_in(
 ) -> AttendanceRecord:
     """
     Handles employee check-in according to MB Solar Hub business rules.
-    - Window opens at 8:45 AM IST
-    - Window closes at 10:00 AM IST
+    - Window opens at 8:45 AM IST (available all day after 8:45 AM)
     - 8:45 AM - 9:00 AM: On time
-    - 9:00 AM - 10:00 AM: Late (late_minutes tracked)
-    - After 10:00 AM: Direct check-in locked. Late correction request required.
+    - After 9:00 AM: Late (late_minutes tracked from 9:00 AM)
     """
     now = custom_time if custom_time else get_now_ist()
     if now.tzinfo is None:
@@ -49,7 +47,6 @@ def process_check_in(
     time_val = now.time()
     window_open = time(8, 45)
     work_start = time(9, 0)
-    window_close = time(10, 0)
 
     # If testing mode is active and this is a live user action (custom_time is None), allow anytime!
     if not (custom_time is None and settings.TEST_MODE_OPEN_WINDOWS):
@@ -57,12 +54,6 @@ def process_check_in(
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail=f"Check-in window opens at 8:45 AM IST. Current time is {time_val.strftime('%I:%M %p')}."
-            )
-
-        if time_val > window_close:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Normal check-in window closed at 10:00 AM IST. Please submit a Late Check-In Correction Request."
             )
 
     # 3. Calculate punctuality
@@ -314,8 +305,8 @@ def get_employee_today_status(db: Session, employee: Profile) -> Dict[str, Any]:
     can_lunch_out = False
     can_lunch_in = False
 
-    # Check-in window is 08:45 to 10:00
-    is_in_checkin_window = (time(8, 45) <= time_val <= time(10, 0))
+    # Check-in is open anytime from 08:45 AM IST onwards (after 9:00 AM is marked late)
+    is_in_checkin_window = (time_val >= time(8, 45))
     # Check-out window is 18:00 to 19:00
     is_in_checkout_window = (time(18, 0) <= time_val <= time(19, 0))
 
