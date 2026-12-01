@@ -205,8 +205,9 @@ def review_leave_request(
                 att_status = "half_day"
                 mode = "half_day_approved"
             elif "permission" in ltype:
-                att_status = "present"
-                mode = "permission_approved"
+                # Permission (1-2h) is a short break on a working day; do NOT pre-mark the day as 'present' before punch-in
+                curr += timedelta(days=1)
+                continue
             else:
                 att_status = "on_leave"
                 mode = "leave_approved"
