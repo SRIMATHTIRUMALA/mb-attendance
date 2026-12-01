@@ -154,7 +154,7 @@ export const Requests = () => {
     e.preventDefault();
     setErrorMsg(null);
 
-    if (!reason.trim()) {
+    if (category !== 'weekly_off' && !reason.trim()) {
       setErrorMsg('Please specify a valid reason for this request.');
       return;
     }
@@ -201,7 +201,7 @@ export const Requests = () => {
           leave_type: 'weekly_off',
           start_date: startDate,
           end_date: startDate,
-          reason: `[WEEKLY OFF] ${reason.trim()}`,
+          reason: reason.trim() ? `[WEEKLY OFF] ${reason.trim()}` : 'Weekly Off',
         });
         setSubmitMsg('Weekly off request submitted to Admin for review!');
       } else if (category === 'correction') {
@@ -556,23 +556,18 @@ export const Requests = () => {
 
             {/* 4. Weekly Off Fields */}
             {category === 'weekly_off' && (
-              <>
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                    Weekly Off Date *
-                  </label>
-                  <input
-                    type="date"
-                    required
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-                  />
-                </div>
-                <p className="text-[11px] text-slate-500 bg-sky-50/70 border border-sky-100 rounded-xl px-3 py-2">
-                  Pick the date you want to take as your Weekly Off. Once Admin approves, it counts as Weekly Off (not Leave or Absent).
-                </p>
-              </>
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Weekly Off Date *
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                />
+              </div>
             )}
 
             {/* 5. Punch Correction Fields */}
@@ -624,20 +619,22 @@ export const Requests = () => {
               </>
             )}
 
-            {/* Common Reason Field */}
-            <div>
-              <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                Reason / Details *
-              </label>
-              <textarea
-                required
-                rows={3}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Specify clear details for Admin (e.g. Doctor appointment, client site work, urgent errand)..."
-                className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-              />
-            </div>
+            {/* Common Reason Field (not needed for Weekly Off) */}
+            {category !== 'weekly_off' && (
+              <div>
+                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                  Reason / Details *
+                </label>
+                <textarea
+                  required
+                  rows={3}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  placeholder="Specify clear details for Admin (e.g. Doctor appointment, client site work, urgent errand)..."
+                  className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                />
+              </div>
+            )}
 
             <button
               type="submit"
