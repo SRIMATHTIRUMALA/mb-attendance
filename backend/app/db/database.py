@@ -2,7 +2,6 @@ import sys
 import os
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
-from sqlalchemy.pool import NullPool
 from app.core.config import settings
 
 # Engine configuration
@@ -18,8 +17,8 @@ engine_kwargs = {"pool_pre_ping": True}
 if db_url.startswith("sqlite"):
     connect_args = {"check_same_thread": False}
 elif os.getenv("VERCEL"):
-    # Serverless functions should not hold persistent connection pools against Supabase
-    engine_kwargs["poolclass"] = NullPool
+    # Reuse a small connection pool across warm serverless invocations to avoid repeated SSL handshakes
+    engine_kwargs.update({"pool_size": 2, "max_overflow": 3, "pool_recycle": 180})
 
 engine = create_engine(
     db_url,

@@ -18,10 +18,19 @@ def list_employees(
     current_user: Profile = Depends(require_admin)
 ):
     employees = db.query(Profile).order_by(Profile.employee_id).all()
-    result = []
     today = date.today()
+    # Batch-fetch schedules in 1 query instead of N+1 queries
+    schedules = db.query(EmployeeSchedule).filter(
+        EmployeeSchedule.effective_from <= today
+    ).order_by(EmployeeSchedule.effective_from.desc()).all()
+    off_day_map = {}
+    for s in schedules:
+        if s.employee_id not in off_day_map and (s.effective_to is None or s.effective_to >= today):
+            off_day_map[s.employee_id] = s.weekly_off_day
+
+    result = []
     for emp in employees:
-        off_day = get_employee_weekly_off_day(db, emp.id, today)
+        off_day = off_day_map.get(emp.id, -1)
         resp = EmployeeResponse(
             id=emp.id,
             employee_id=emp.employee_id,

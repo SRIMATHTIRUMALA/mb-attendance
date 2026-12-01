@@ -308,7 +308,7 @@ def get_employee_today_status(db: Session, employee: Profile) -> Dict[str, Any]:
     time_val = now.time()
 
     day_info = check_day_status(db, employee.id, today)
-    day_ctx = get_day_leave_context(db, employee.id, today)
+    day_ctx = get_day_leave_context(db, employee.id, today, day_info=day_info)
 
     record = db.query(AttendanceRecord).filter(
         AttendanceRecord.employee_id == employee.id,

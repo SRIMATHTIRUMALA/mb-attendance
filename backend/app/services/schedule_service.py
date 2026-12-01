@@ -112,12 +112,18 @@ def parse_permission_window(reason: Optional[str]) -> Tuple[Optional[str], Optio
     return None, None
 
 
-def get_day_leave_context(db: Session, employee_id: str, target_date: date) -> Dict[str, Any]:
+def get_day_leave_context(
+    db: Session,
+    employee_id: str,
+    target_date: date,
+    day_info: Optional[Dict[str, Any]] = None
+) -> Dict[str, Any]:
     """
     Returns approved leave / half-day / permission / weekly-off context for a given employee and date.
     Used to gate attendance punches and daily activity logging.
     """
-    day_info = check_day_status(db, employee_id, target_date)
+    if day_info is None:
+        day_info = check_day_status(db, employee_id, target_date)
     if day_info["is_holiday"]:
         return {
             "is_full_day_off": True,

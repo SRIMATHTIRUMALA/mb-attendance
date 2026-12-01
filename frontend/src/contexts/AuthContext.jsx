@@ -9,7 +9,11 @@ export const AuthProvider = ({ children }) => {
     return saved ? JSON.parse(saved) : null;
   });
   const [token, setToken] = useState(() => localStorage.getItem('mb_token'));
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => {
+    const savedToken = localStorage.getItem('mb_token');
+    const savedUser = localStorage.getItem('mb_user');
+    return !(savedToken && savedUser);
+  });
 
   useEffect(() => {
     const verifyUser = async () => {

@@ -1,23 +1,22 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import AppLayout from './components/layout/AppLayout';
 import Login from './pages/Login';
 import Register from './pages/Register';
-import EmployeeDashboard from './pages/EmployeeDashboard';
-import DailyWork from './pages/DailyWork';
-import WeeklySheet from './pages/WeeklySheet';
-import AttendanceHistory from './pages/AttendanceHistory';
-import WeeklySchedule from './pages/WeeklySchedule';
-import Requests from './pages/Requests';
-import Profile from './pages/Profile';
+
+const EmployeeDashboard = lazy(() => import('./pages/EmployeeDashboard'));
+const DailyWork = lazy(() => import('./pages/DailyWork'));
+const WeeklySheet = lazy(() => import('./pages/WeeklySheet'));
+const AttendanceHistory = lazy(() => import('./pages/AttendanceHistory'));
+const Requests = lazy(() => import('./pages/Requests'));
+const Profile = lazy(() => import('./pages/Profile'));
 
 // Admin Pages
-import AdminDashboard from './pages/admin/AdminDashboard';
-import Employees from './pages/admin/Employees';
-import EmployeeDetails from './pages/admin/EmployeeDetails';
-import AttendanceReview from './pages/admin/AttendanceReview';
-import WorkReports from './pages/admin/WorkReports';
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard'));
+const Employees = lazy(() => import('./pages/admin/Employees'));
+const EmployeeDetails = lazy(() => import('./pages/admin/EmployeeDetails'));
+const AttendanceReview = lazy(() => import('./pages/admin/AttendanceReview'));
 
 const ProtectedRoute = ({ children, requireAdmin = false }) => {
   const { isAuthenticated, isAdmin, loading } = useAuth();
@@ -51,6 +50,7 @@ export const App = () => {
   return (
     <AuthProvider>
       <BrowserRouter>
+        <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-slate-400 text-xs font-medium">Loading...</div>}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
@@ -124,6 +124,7 @@ export const App = () => {
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
     </AuthProvider>
   );
