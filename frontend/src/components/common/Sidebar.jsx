@@ -12,10 +12,11 @@ import {
   ShieldCheck,
   ClipboardList,
   Table,
-  KeyRound
+  KeyRound,
+  X
 } from 'lucide-react';
 
-export const Sidebar = () => {
+export const Sidebar = ({ mobileOpen = false, onClose }) => {
   const { user, isAdmin } = useAuth();
 
   const employeeLinks = [
@@ -42,13 +43,23 @@ export const Sidebar = () => {
         : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
     }`;
 
-  return (
-    <aside className="w-64 bg-white border-r border-slate-200/80 flex flex-col h-screen sticky top-0">
-      <div className="p-5 border-b border-slate-100">
+  const sidebarBody = (isMobile = false) => (
+    <>
+      <div className="p-5 border-b border-slate-100 flex items-center justify-between">
         <div className="flex items-center gap-2">
           <div className="h-8 w-2 bg-solar-500 rounded-full" />
           <span className="text-xs font-black uppercase tracking-wider text-slate-400">Navigation</span>
         </div>
+        {isMobile && onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 cursor-pointer"
+            aria-label="Close menu"
+          >
+            <X className="h-5 w-5" />
+          </button>
+        )}
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-6">
@@ -61,7 +72,13 @@ export const Sidebar = () => {
               {adminLinks.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <NavLink key={item.to} to={item.to} end={item.to === '/admin'} className={linkClass}>
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/admin'}
+                    className={linkClass}
+                    onClick={() => isMobile && onClose && onClose()}
+                  >
                     <Icon className="h-4 w-4" />
                     <span>{item.label}</span>
                   </NavLink>
@@ -78,7 +95,13 @@ export const Sidebar = () => {
               {employeeLinks.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <NavLink key={item.to} to={item.to} end={item.to === '/'} className={linkClass}>
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/'}
+                    className={linkClass}
+                    onClick={() => isMobile && onClose && onClose()}
+                  >
                     <Icon className="h-4 w-4" />
                     <span>{item.label}</span>
                   </NavLink>
@@ -92,6 +115,7 @@ export const Sidebar = () => {
       <div className="p-4 border-t border-slate-100 bg-slate-50/50">
         <NavLink
           to="/profile"
+          onClick={() => isMobile && onClose && onClose()}
           className="flex items-center gap-3 p-1.5 rounded-2xl hover:bg-white hover:shadow-xs border border-transparent hover:border-slate-200 transition-all cursor-pointer group"
           title="Click to view Profile & Change Password"
         >
@@ -104,7 +128,29 @@ export const Sidebar = () => {
           </div>
         </NavLink>
       </div>
-    </aside>
+    </>
+  );
+
+  return (
+    <>
+      {/* Desktop Sidebar */}
+      <aside className="hidden lg:flex w-64 bg-white border-r border-slate-200/80 flex-col h-screen sticky top-0 shrink-0">
+        {sidebarBody(false)}
+      </aside>
+
+      {/* Mobile Slide-Over Drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex">
+          <div
+            className="fixed inset-0 bg-slate-900/50 backdrop-blur-xs"
+            onClick={onClose}
+          />
+          <aside className="relative w-72 max-w-[85vw] bg-white h-full flex flex-col shadow-2xl z-10">
+            {sidebarBody(true)}
+          </aside>
+        </div>
+      )}
+    </>
   );
 };
 

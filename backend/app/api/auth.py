@@ -198,9 +198,24 @@ def update_profile(
     current_user: Profile = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Update profile details (name, phone)"""
+    """Update profile details (name, email, designation, phone)"""
     if data.full_name and data.full_name.strip():
         current_user.full_name = data.full_name.strip()
+    if data.email and data.email.strip():
+        new_email = data.email.lower().strip()
+        if new_email != current_user.email:
+            existing = db.query(Profile).filter(
+                Profile.email == new_email,
+                Profile.id != current_user.id
+            ).first()
+            if existing:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Another account already uses this email address."
+                )
+            current_user.email = new_email
+    if data.designation and data.designation.strip():
+        current_user.designation = data.designation.strip()
     if data.phone is not None:
         current_user.phone = data.phone.strip() if data.phone.strip() else None
 

@@ -30,6 +30,8 @@ class ChangePasswordRequest(BaseModel):
 
 class UpdateProfileRequest(BaseModel):
     full_name: Optional[str] = None
+    email: Optional[EmailStr] = None
+    designation: Optional[str] = None
     phone: Optional[str] = None
 
 class RegisterRequest(BaseModel):
