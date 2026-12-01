@@ -533,7 +533,7 @@ export const WeeklySheet = () => {
                 <span>
                   {hasUnsubmittedInWeek
                     ? 'Status: Work In Progress / Draft (Not submitted by employee yet)'
-                    : "Status: Submitted to Management (Ready for Sir's Review)"}
+                    : 'Status: Submitted to Management (Ready for Admin Review)'}
                 </span>
               </span>
             ) : hasUnsubmittedInWeek ? (

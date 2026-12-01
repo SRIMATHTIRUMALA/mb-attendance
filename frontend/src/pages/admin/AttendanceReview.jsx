@@ -660,7 +660,7 @@ export const AttendanceReview = () => {
                   <span>Pending Leave & Permission Requests ({leaves.length})</span>
                 </h2>
                 <p className="text-xs text-slate-500 mt-1">
-                  Sir can review and approve leaves with 1-click. Approved leaves are automatically marked on the attendance report.
+                  Admin can review and approve leaves with 1-click. Approved leaves are automatically marked on the attendance report.
                 </p>
               </div>
             </div>

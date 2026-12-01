@@ -167,7 +167,7 @@ export const Profile = () => {
                 : 'bg-emerald-100 text-emerald-900 border-emerald-300'
             }`}
           >
-            {isAdmin ? 'Management (Sir)' : 'Team Member'}
+            {isAdmin ? 'Admin' : 'Team Member'}
           </span>
         </div>
       </div>

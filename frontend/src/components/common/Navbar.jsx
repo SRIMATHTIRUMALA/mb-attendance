@@ -62,7 +62,7 @@ export const Navbar = ({ onMenuClick }) => {
                 : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
             }`}
           >
-            {isAdmin ? 'Admin (Sir)' : user?.employee_id || 'Employee'}
+            {isAdmin ? 'Admin' : user?.employee_id || 'Employee'}
           </Link>
 
           <button

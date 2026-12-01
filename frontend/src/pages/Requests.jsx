@@ -173,8 +173,8 @@ export const Requests = () => {
         });
         setSubmitMsg(
           isWeeklyOff
-            ? 'Weekly off request submitted to Sir for review!'
-            : 'Full day leave request submitted to Sir for review!'
+            ? 'Weekly off request submitted to Admin for review!'
+            : 'Full day leave request submitted to Admin for review!'
         );
       } else if (category === 'half_day') {
         const sessionLabel =
@@ -187,7 +187,7 @@ export const Requests = () => {
           end_date: startDate,
           reason: `[HALF DAY - ${sessionLabel}] ${reason.trim()}`,
         });
-        setSubmitMsg('Half-day request submitted to Sir for review!');
+        setSubmitMsg('Half-day request submitted to Admin for review!');
       } else if (category === 'permission') {
         await createLeaveRequest({
           leave_type: 'permission',
@@ -195,7 +195,7 @@ export const Requests = () => {
           end_date: startDate,
           reason: `[PERMISSION: ${permFromTime} to ${permToTime}] ${reason.trim()}`,
         });
-        setSubmitMsg('Permission request (1-2 hrs) submitted to Sir for review!');
+        setSubmitMsg('Permission request (1-2 hrs) submitted to Admin for review!');
       } else if (category === 'weekly_off') {
         await createLeaveRequest({
           leave_type: 'weekly_off',
@@ -203,7 +203,7 @@ export const Requests = () => {
           end_date: startDate,
           reason: `[WEEKLY OFF] ${reason.trim()}`,
         });
-        setSubmitMsg('Weekly off request submitted to Sir for review!');
+        setSubmitMsg('Weekly off request submitted to Admin for review!');
       } else if (category === 'correction') {
         await createCorrectionRequest({
           request_type: correctionType,
@@ -211,7 +211,7 @@ export const Requests = () => {
           requested_time: actualTime ? `${startDate}T${actualTime}:00+05:30` : null,
           reason: reason.trim(),
         });
-        setSubmitMsg('Punch correction submitted to Sir for review!');
+        setSubmitMsg('Punch correction submitted to Admin for review!');
       }
 
       setReason('');
@@ -364,7 +364,7 @@ export const Requests = () => {
               <PlusCircle className="h-4 w-4 text-solar-600" />
               <span>New Request Application</span>
             </h3>
-            <span className="text-[11px] font-semibold text-slate-400">Sent to Sir</span>
+            <span className="text-[11px] font-semibold text-slate-400">Sent to Admin</span>
           </div>
 
           {/* 4 Clear Category Cards */}
@@ -570,7 +570,7 @@ export const Requests = () => {
                   />
                 </div>
                 <p className="text-[11px] text-slate-500 bg-sky-50/70 border border-sky-100 rounded-xl px-3 py-2">
-                  Pick the date you want to take as your Weekly Off. Once Sir approves, it counts as Weekly Off (not Leave or Absent).
+                  Pick the date you want to take as your Weekly Off. Once Admin approves, it counts as Weekly Off (not Leave or Absent).
                 </p>
               </>
             )}
@@ -634,7 +634,7 @@ export const Requests = () => {
                 rows={3}
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
-                placeholder="Specify clear details for Sir (e.g. Doctor appointment, client site work, urgent errand)..."
+                placeholder="Specify clear details for Admin (e.g. Doctor appointment, client site work, urgent errand)..."
                 className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 text-xs text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
               />
             </div>
@@ -644,7 +644,7 @@ export const Requests = () => {
               disabled={submitting}
               className="w-full py-3 rounded-2xl bg-solar-500 hover:bg-solar-600 text-white font-bold text-xs shadow-md shadow-amber-500/20 disabled:opacity-50 transition-all cursor-pointer"
             >
-              {submitting ? 'Submitting to Sir...' : 'Submit Request to Sir'}
+              {submitting ? 'Submitting to Admin...' : 'Submit Request to Admin'}
             </button>
           </form>
         </div>
@@ -658,7 +658,7 @@ export const Requests = () => {
                 <span>My Submitted Requests ({filteredHistory.length})</span>
               </h3>
               <p className="text-[11px] text-slate-400 mt-0.5">
-                Track approval status and Sir's review notes
+                Track approval status and Admin's review notes
               </p>
             </div>
 
@@ -736,7 +736,7 @@ export const Requests = () => {
                         <div className="inline-flex items-start gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100/80 text-[11px] text-slate-600">
                           <MessageSquareText className="h-3.5 w-3.5 text-slate-400 shrink-0 mt-0.5" />
                           <span>
-                            <strong className="text-slate-700">Sir's Note:</strong> {item.notes}
+                            <strong className="text-slate-700">Admin's Note:</strong> {item.notes}
                           </span>
                         </div>
                       )}

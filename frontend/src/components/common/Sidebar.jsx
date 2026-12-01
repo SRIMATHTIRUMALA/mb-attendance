@@ -66,7 +66,7 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
         {isAdmin ? (
           <div>
             <p className="px-3 mb-2 text-[11px] font-bold uppercase tracking-wider text-solar-700">
-              Management (Sir)
+              Management
             </p>
             <nav className="space-y-1">
               {adminLinks.map((item) => {
@@ -124,7 +124,7 @@ export const Sidebar = ({ mobileOpen = false, onClose }) => {
           </div>
           <div className="overflow-hidden flex-1">
             <p className="text-xs font-bold text-slate-900 truncate group-hover:text-solar-700">{user?.full_name}</p>
-            <p className="text-[11px] text-slate-500 truncate">{user?.designation || (isAdmin ? 'Admin (Sir)' : 'Staff')}</p>
+            <p className="text-[11px] text-slate-500 truncate">{user?.designation || (isAdmin ? 'Admin' : 'Staff')}</p>
           </div>
         </NavLink>
       </div>

@@ -26,7 +26,7 @@ def login(creds: LoginRequest, db: Session = Depends(get_db)):
     if profile_count == 0:
         bootstrap_admin = Profile(
             employee_id="MB-ADMIN-01",
-            full_name="Management Admin (Sir)",
+            full_name="Admin",
             email="management@mbsolarhub.com",
             designation="Executive Director",
             role="admin",

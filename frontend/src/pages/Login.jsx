@@ -192,7 +192,7 @@ export const Login = () => {
               className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold transition-colors"
             >
               <Shield className="h-3.5 w-3.5 text-amber-600" />
-              <span>Admin (Sir)</span>
+              <span>Admin</span>
             </button>
             <button
               type="button"
