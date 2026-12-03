@@ -1,7 +1,26 @@
 import React, { useState } from 'react';
-import { LogIn, LogOut, AlertCircle, CheckCircle2, Clock } from 'lucide-react';
+import { LogIn, LogOut, AlertCircle, CheckCircle2, Clock, MapPin } from 'lucide-react';
 import { checkIn, checkOut } from '../../services/attendance';
 import { formatTime } from '../../utils/formatters';
+
+const getBrowserCoordinates = () =>
+  new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('Your browser does not support GPS location.'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => resolve({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
+      (err) => {
+        if (err.code === 1) {
+          reject(new Error('Location permission denied. Please allow Location access in your browser to punch at the office.'));
+        } else {
+          reject(new Error('Could not get your GPS location. Please turn on Location/GPS and try again.'));
+        }
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  });
 
 export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrection }) => {
   const [loading, setLoading] = useState(false);
@@ -16,17 +35,19 @@ export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrect
   const isMorningHalfOff = leaveCtx?.off_kind === 'half_day_morning';
   const isPermission = leaveCtx?.off_kind === 'permission';
 
+  const geofenceEnabled = !!todayStatus?.geofence_enabled;
+
   const handleCheckIn = async () => {
     setLoading(true);
     setError(null);
     try {
-      await checkIn();
+      const coords = geofenceEnabled ? await getBrowserCoordinates() : null;
+      await checkIn(coords);
       onRefresh();
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Failed to record check-in.';
+      const msg = err.response?.data?.detail || err.message || 'Failed to record check-in.';
       setError(msg);
-      if (msg.includes('Correction Request') || msg.includes('window closed') || !canCheckIn) {
-        // Automatically open the correction modal to make it effortless for the employee!
+      if (msg.includes('Correction Request') || msg.includes('window closed')) {
         setTimeout(() => {
           onRequestCorrection();
         }, 600);
@@ -40,10 +61,11 @@ export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrect
     setLoading(true);
     setError(null);
     try {
-      await checkOut();
+      const coords = geofenceEnabled ? await getBrowserCoordinates() : null;
+      await checkOut(coords);
       onRefresh();
     } catch (err) {
-      const msg = err.response?.data?.detail || 'Failed to record check-out.';
+      const msg = err.response?.data?.detail || err.message || 'Failed to record check-out.';
       setError(msg);
       if (msg.includes('Correction Request') || msg.includes('window closed')) {
         setTimeout(() => {
@@ -63,8 +85,14 @@ export const AttendancePunchWidget = ({ todayStatus, onRefresh, onRequestCorrect
             <Clock className="h-5 w-5 text-solar-600" />
             Office Attendance Punch
           </h2>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Shift: 9:00 AM – 6:00 PM IST (MB Solar Hub Office)
+          <p className="text-xs text-slate-500 mt-0.5 flex flex-wrap items-center gap-2">
+            <span>Shift: 9:00 AM – 6:00 PM IST (MB Solar Hub Office)</span>
+            {geofenceEnabled && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-50 text-sky-700 border border-sky-200">
+                <MapPin className="h-3 w-3" />
+                Office GPS Lock
+              </span>
+            )}
           </p>
         </div>
         {att?.status && (

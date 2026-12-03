@@ -1,3 +1,4 @@
+import math
 from datetime import datetime, date, time, timedelta
 from typing import Optional, Dict, Any, Tuple
 from decimal import Decimal
@@ -8,14 +9,61 @@ from sqlalchemy import and_
 
 from app.models.attendance import AttendanceRecord, LunchRecord
 from app.models.request import CorrectionRequest
-from app.models.profile import Profile
+from app.models.profile import Profile, AppSettings
 from app.services.schedule_service import get_now_ist, to_ist, check_day_status, get_day_leave_context, IST
 from app.core.config import settings
+
+
+def _haversine_meters(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Returns great-circle distance in meters between two GPS coordinates."""
+    r = 6371000.0
+    phi1, phi2 = math.radians(lat1), math.radians(lat2)
+    dphi = math.radians(lat2 - lat1)
+    dlambda = math.radians(lon2 - lon1)
+    a = math.sin(dphi / 2) ** 2 + math.cos(phi1) * math.cos(phi2) * math.sin(dlambda / 2) ** 2
+    return 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
+
+
+def get_office_geofence(db: Session) -> Dict[str, Any]:
+    setting = db.query(AppSettings).filter(AppSettings.key == "office_geofence").first()
+    if setting and isinstance(setting.value, dict):
+        return {
+            "enabled": bool(setting.value.get("enabled", False)),
+            "latitude": setting.value.get("latitude"),
+            "longitude": setting.value.get("longitude"),
+            "radius_meters": int(setting.value.get("radius_meters", 150) or 150),
+        }
+    return {"enabled": False, "latitude": None, "longitude": None, "radius_meters": 150}
+
+
+def validate_office_location(
+    db: Session,
+    latitude: Optional[float],
+    longitude: Optional[float]
+) -> None:
+    cfg = get_office_geofence(db)
+    if not cfg["enabled"] or cfg["latitude"] is None or cfg["longitude"] is None:
+        return
+    if latitude is None or longitude is None:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Location access is required to punch at MB Solar Hub Office. Please allow Location in your browser."
+        )
+    dist = _haversine_meters(latitude, longitude, float(cfg["latitude"]), float(cfg["longitude"]))
+    radius = cfg["radius_meters"]
+    if dist > radius:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"You are {int(dist)}m away from MB Solar Hub Office (allowed within {radius}m). Punching from home is blocked."
+        )
+
 
 def process_check_in(
     db: Session,
     employee: Profile,
-    custom_time: Optional[datetime] = None
+    custom_time: Optional[datetime] = None,
+    latitude: Optional[float] = None,
+    longitude: Optional[float] = None
 ) -> AttendanceRecord:
     """
     Handles employee check-in according to MB Solar Hub business rules.
@@ -43,7 +91,11 @@ def process_check_in(
             detail=f"You have already checked in today at {existing.check_in_time.astimezone(IST).strftime('%I:%M %p')}."
         )
 
-    # 1b. Check approved leave / weekly-off / half-day rules
+    # 1b. Check Office GPS Geofence (when enabled and not a mocked test timestamp)
+    if custom_time is None:
+        validate_office_location(db, latitude, longitude)
+
+    # 1c. Check approved leave / weekly-off / half-day rules
     day_ctx = get_day_leave_context(db, employee.id, today)
     if day_ctx["is_full_day_off"]:
         label = (day_ctx["off_kind"] or "leave").replace("_", " ").title()
@@ -106,7 +158,9 @@ def process_check_in(
 def process_check_out(
     db: Session,
     employee: Profile,
-    custom_time: Optional[datetime] = None
+    custom_time: Optional[datetime] = None,
+    latitude: Optional[float] = None,
+    longitude: Optional[float] = None
 ) -> AttendanceRecord:
     """
     Handles employee checkout according to MB Solar Hub business rules:
@@ -139,6 +193,9 @@ def process_check_out(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"You have already checked out today at {record.check_out_time.astimezone(IST).strftime('%I:%M %p')}."
         )
+
+    if custom_time is None:
+        validate_office_location(db, latitude, longitude)
 
     day_ctx = get_day_leave_context(db, employee.id, today)
     time_val = now.time()
@@ -362,6 +419,8 @@ def get_employee_today_status(db: Session, employee: Profile) -> Dict[str, Any]:
     ).count()
     has_unresolved_correction = (unresolved > 0)
 
+    geofence_cfg = get_office_geofence(db)
+
     return {
         "work_date": today,
         "is_scheduled_work_day": day_info["is_working_day"],
@@ -377,5 +436,6 @@ def get_employee_today_status(db: Session, employee: Profile) -> Dict[str, Any]:
         "server_time_ist": now.strftime("%Y-%m-%d %I:%M:%S %p %Z"),
         "has_unresolved_correction": has_unresolved_correction,
         "testing_mode": settings.TEST_MODE_OPEN_WINDOWS,
+        "geofence_enabled": bool(geofence_cfg["enabled"] and geofence_cfg["latitude"] is not None),
         "day_leave_context": day_ctx
     }

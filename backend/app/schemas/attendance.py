@@ -42,9 +42,19 @@ class AttendanceResponse(BaseModel):
 class CheckInRequest(BaseModel):
     # Optional override timestamp for server mock/tests; if omitted backend uses server time
     timestamp: Optional[datetime] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
 
 class CheckOutRequest(BaseModel):
     timestamp: Optional[datetime] = None
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+
+class GeofenceConfig(BaseModel):
+    enabled: bool = False
+    latitude: Optional[float] = None
+    longitude: Optional[float] = None
+    radius_meters: int = 150
 
 class LunchOutRequest(BaseModel):
     timestamp: Optional[datetime] = None
@@ -68,4 +78,5 @@ class TodayStatusResponse(BaseModel):
     server_time_ist: str
     has_unresolved_correction: Optional[bool] = False
     testing_mode: Optional[bool] = False
+    geofence_enabled: Optional[bool] = False
     day_leave_context: Optional[Dict[str, Any]] = None

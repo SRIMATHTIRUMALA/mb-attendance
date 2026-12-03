@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getDashboardSummary, downloadAttendanceExcel } from '../../services/reports';
 import { getEmployees } from '../../services/employees';
+import { getGeofenceSettings, updateGeofenceSettings } from '../../services/attendance';
 import StatusBadge from '../../components/common/StatusBadge';
 import { formatDate, formatTime } from '../../utils/formatters';
 import {
@@ -18,7 +19,8 @@ import {
   ChevronRight,
   ArrowRight,
   ExternalLink,
-  Table
+  Table,
+  MapPin
 } from 'lucide-react';
 
 const getInitials = (name) => {
@@ -59,6 +61,9 @@ export const AdminDashboard = () => {
   const [downloading, setDownloading] = useState(false);
   const [searchRoster, setSearchRoster] = useState('');
   const [rosterFilter, setRosterFilter] = useState('all'); // all | present | late | leave | not_in
+  const [geoConfig, setGeoConfig] = useState({ enabled: false, latitude: null, longitude: null, radius_meters: 150 });
+  const [geoSaving, setGeoSaving] = useState(false);
+  const [geoMsg, setGeoMsg] = useState(null);
   const navigate = useNavigate();
 
   const isViewingToday = selectedDate === todayStr;
@@ -83,6 +88,70 @@ export const AdminDashboard = () => {
   useEffect(() => {
     loadDashboard(selectedDate);
   }, [selectedDate]);
+
+  useEffect(() => {
+    getGeofenceSettings().then(setGeoConfig).catch(() => {});
+  }, []);
+
+  const handleSetOfficeHere = () => {
+    if (!navigator.geolocation) {
+      alert('Your browser does not support GPS location.');
+      return;
+    }
+    setGeoSaving(true);
+    setGeoMsg(null);
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        try {
+          const updated = await updateGeofenceSettings({
+            enabled: true,
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            radius_meters: geoConfig.radius_meters || 150,
+          });
+          setGeoConfig(updated);
+          setGeoMsg('Office GPS location saved & enabled! Employees can now punch only at the office.');
+          setTimeout(() => setGeoMsg(null), 5000);
+        } catch (err) {
+          alert(err.response?.data?.detail || 'Failed to save office location.');
+        } finally {
+          setGeoSaving(false);
+        }
+      },
+      () => {
+        setGeoSaving(false);
+        alert('Please allow Location access in your browser while standing at the office.');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  };
+
+  const handleToggleGeo = async (nextEnabled) => {
+    setGeoSaving(true);
+    setGeoMsg(null);
+    try {
+      const updated = await updateGeofenceSettings({ ...geoConfig, enabled: nextEnabled });
+      setGeoConfig(updated);
+      setGeoMsg(nextEnabled ? 'Office GPS Lock turned ON.' : 'Office GPS Lock turned OFF.');
+      setTimeout(() => setGeoMsg(null), 4000);
+    } catch (err) {
+      alert(err.response?.data?.detail || 'Failed to update Office GPS Lock.');
+    } finally {
+      setGeoSaving(false);
+    }
+  };
+
+  const handleRadiusChange = async (newRadius) => {
+    setGeoSaving(true);
+    try {
+      const updated = await updateGeofenceSettings({ ...geoConfig, radius_meters: Number(newRadius) });
+      setGeoConfig(updated);
+    } catch (err) {
+      alert('Failed to update radius.');
+    } finally {
+      setGeoSaving(false);
+    }
+  };
 
   const handleShiftDate = (days) => {
     const d = new Date(selectedDate);
@@ -571,6 +640,67 @@ export const AdminDashboard = () => {
             <span>Open Full Attendance Console</span>
             <ExternalLink className="h-3.5 w-3.5" />
           </button>
+        </div>
+      </div>
+
+      {/* Office Location Lock (Stop Home Punch-In) */}
+      <div className="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className={`p-2.5 rounded-xl border shrink-0 ${geoConfig.enabled && geoConfig.latitude != null ? 'bg-emerald-50 text-emerald-600 border-emerald-200' : 'bg-slate-100 text-slate-500 border-slate-200'}`}>
+            <MapPin className="h-5 w-5" />
+          </div>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-sm font-bold text-slate-900">Office GPS Lock (Stop Home Punch-In)</h3>
+              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${geoConfig.enabled && geoConfig.latitude != null ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
+                {geoConfig.enabled && geoConfig.latitude != null ? `Active • ${geoConfig.radius_meters}m` : 'Off'}
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              {geoConfig.latitude != null
+                ? `Office coordinates saved. Employees must be within ${geoConfig.radius_meters}m of the office to punch in/out.`
+                : 'Click "Set Current Location as Office" while you are at MB Solar Hub Office to block home punch-ins.'}
+            </p>
+            {geoMsg && <p className="text-xs font-bold text-emerald-700 mt-1.5">{geoMsg}</p>}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <select
+            value={geoConfig.radius_meters || 150}
+            onChange={(e) => handleRadiusChange(e.target.value)}
+            disabled={geoSaving}
+            className="px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 text-xs font-bold text-slate-700"
+          >
+            <option value={100}>100m radius</option>
+            <option value={150}>150m radius</option>
+            <option value={250}>250m radius</option>
+            <option value={500}>500m radius</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={handleSetOfficeHere}
+            disabled={geoSaving}
+            className="px-4 py-2 rounded-xl bg-solar-500 hover:bg-solar-600 text-white text-xs font-bold shadow-sm transition-colors cursor-pointer disabled:opacity-50"
+          >
+            {geoSaving ? 'Saving...' : 'Set Current Location as Office'}
+          </button>
+
+          {geoConfig.latitude != null && (
+            <button
+              type="button"
+              onClick={() => handleToggleGeo(!geoConfig.enabled)}
+              disabled={geoSaving}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition-colors cursor-pointer disabled:opacity-50 ${
+                geoConfig.enabled
+                  ? 'border-rose-200 text-rose-700 hover:bg-rose-50'
+                  : 'border-emerald-200 text-emerald-700 hover:bg-emerald-50'
+              }`}
+            >
+              {geoConfig.enabled ? 'Turn Off' : 'Turn On'}
+            </button>
+          )}
         </div>
       </div>
 

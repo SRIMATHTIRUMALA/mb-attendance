@@ -5,15 +5,35 @@ export const getTodayStatus = async () => {
   return res.data;
 };
 
-export const checkIn = async (timestamp = null) => {
-  const payload = timestamp ? { timestamp } : {};
+export const checkIn = async (coords = null, timestamp = null) => {
+  const payload = {};
+  if (timestamp) payload.timestamp = timestamp;
+  if (coords?.latitude != null && coords?.longitude != null) {
+    payload.latitude = coords.latitude;
+    payload.longitude = coords.longitude;
+  }
   const res = await api.post('/attendance/check-in', payload);
   return res.data;
 };
 
-export const checkOut = async (timestamp = null) => {
-  const payload = timestamp ? { timestamp } : {};
+export const checkOut = async (coords = null, timestamp = null) => {
+  const payload = {};
+  if (timestamp) payload.timestamp = timestamp;
+  if (coords?.latitude != null && coords?.longitude != null) {
+    payload.latitude = coords.latitude;
+    payload.longitude = coords.longitude;
+  }
   const res = await api.post('/attendance/check-out', payload);
+  return res.data;
+};
+
+export const getGeofenceSettings = async () => {
+  const res = await api.get('/attendance/geofence');
+  return res.data;
+};
+
+export const updateGeofenceSettings = async (payload) => {
+  const res = await api.put('/attendance/geofence', payload);
   return res.data;
 };
 
