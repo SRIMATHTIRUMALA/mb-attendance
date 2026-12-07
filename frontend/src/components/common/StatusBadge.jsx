@@ -16,6 +16,8 @@ export const StatusBadge = ({ status }) => {
     styles = 'bg-sky-50 text-sky-700 border-sky-200';
   } else if (norm.includes('pending')) {
     styles = 'bg-orange-50 text-orange-700 border-orange-200';
+  } else if (norm === 'expired') {
+    styles = 'bg-slate-100 text-slate-600 border-slate-300';
   } else if (norm.includes('leave') || norm.includes('on_leave')) {
     styles = 'bg-purple-50 text-purple-700 border-purple-200';
   } else if (norm.includes('half')) {

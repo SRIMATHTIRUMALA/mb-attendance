@@ -325,14 +325,15 @@ def test_rule_16_reset_password(client):
 
 # Rule 17: Leave and Permission requests can be submitted and approved
 def test_rule_17_leave_and_permission_workflow(client, emp1_token, admin_token):
+    today_str = date.today().isoformat()
     # Employee applies for a half day
     res_req = client.post(
         "/api/requests/leave",
         headers={"Authorization": f"Bearer {emp1_token}"},
         json={
             "leave_type": "half_day_morning",
-            "start_date": "2026-11-26",
-            "end_date": "2026-11-26",
+            "start_date": today_str,
+            "end_date": today_str,
             "reason": "Personal doctor appointment"
         }
     )
@@ -343,7 +344,40 @@ def test_rule_17_leave_and_permission_workflow(client, emp1_token, admin_token):
     res_appr = client.patch(
         f"/api/requests/leave/{leave_id}/review",
         headers={"Authorization": f"Bearer {admin_token}"},
-        json={"status": "approved", "review_notes": "Approved by Sir"}
+        json={"status": "approved", "review_notes": "Approved by Admin"}
     )
     assert res_appr.status_code == 200
     assert res_appr.json()["request_status"] == "approved"
+
+
+# Rule 18: Pending leave requests whose requested date has passed auto-expire
+def test_rule_18_expired_leave_request(client, emp1_token, admin_token):
+    res_req = client.post(
+        "/api/requests/leave",
+        headers={"Authorization": f"Bearer {emp1_token}"},
+        json={
+            "leave_type": "full_day_casual",
+            "start_date": "2020-01-01",
+            "end_date": "2020-01-01",
+            "reason": "Old unreviewed leave"
+        }
+    )
+    assert res_req.status_code == 200
+    leave_id = res_req.json()["id"]
+
+    res_list = client.get(
+        "/api/requests/leave",
+        headers={"Authorization": f"Bearer {emp1_token}"}
+    )
+    assert res_list.status_code == 200
+    matched = [item for item in res_list.json() if item["id"] == leave_id]
+    assert len(matched) == 1
+    assert matched[0]["status"] == "expired"
+
+    res_appr = client.patch(
+        f"/api/requests/leave/{leave_id}/review",
+        headers={"Authorization": f"Bearer {admin_token}"},
+        json={"status": "approved"}
+    )
+    assert res_appr.status_code == 400
+    assert "expired" in res_appr.json()["detail"].lower()

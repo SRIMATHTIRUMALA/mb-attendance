@@ -21,12 +21,42 @@ from app.services.schedule_service import get_now_ist, IST
 
 router = APIRouter(prefix="/requests", tags=["Requests & Approvals"])
 
+
+def _expire_stale_pending_requests(db: Session) -> None:
+    """Auto-expires pending leave/permission/off requests whose requested date has passed."""
+    today_ist = get_now_ist().date()
+    stale_leaves = db.query(LeaveRequest).filter(
+        LeaveRequest.status == "pending",
+        LeaveRequest.end_date < today_ist
+    ).all()
+    stale_corrs = db.query(CorrectionRequest).filter(
+        CorrectionRequest.status == "pending",
+        CorrectionRequest.target_date < today_ist - timedelta(days=2)
+    ).all()
+
+    changed = False
+    for lv in stale_leaves:
+        lv.status = "expired"
+        if not lv.review_notes:
+            lv.review_notes = "Expired (requested date passed without Admin review)"
+        changed = True
+    for cr in stale_corrs:
+        cr.status = "expired"
+        if not cr.review_notes:
+            cr.review_notes = "Expired (grace period passed without Admin review)"
+        changed = True
+
+    if changed:
+        db.commit()
+
+
 @router.get("/leave", response_model=List[LeaveRequestResponse])
 def list_leave_requests(
     status_filter: Optional[str] = Query(None),
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
+    _expire_stale_pending_requests(db)
     query = db.query(LeaveRequest)
     if current_user.role != "admin":
         query = query.filter(LeaveRequest.employee_id == current_user.id)
@@ -89,6 +119,7 @@ def list_correction_requests(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
+    _expire_stale_pending_requests(db)
     query = db.query(CorrectionRequest)
     if current_user.role != "admin":
         query = query.filter(CorrectionRequest.employee_id == current_user.id)
@@ -164,9 +195,15 @@ def review_leave_request(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(require_admin)
 ):
+    _expire_stale_pending_requests(db)
     leave = db.query(LeaveRequest).filter(LeaveRequest.id == id).first()
     if not leave:
         raise HTTPException(status_code=404, detail="Leave request not found")
+    if leave.status == "expired":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This request has expired because the requested date has already passed."
+        )
 
     leave.status = payload.status
     leave.review_notes = payload.review_notes
@@ -285,9 +322,15 @@ def review_correction_request(
     db: Session = Depends(get_db),
     current_user: Profile = Depends(require_admin)
 ):
+    _expire_stale_pending_requests(db)
     req = db.query(CorrectionRequest).filter(CorrectionRequest.id == id).first()
     if not req:
         raise HTTPException(status_code=404, detail="Correction request not found")
+    if req.status == "expired":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This correction request has expired."
+        )
 
     req.status = payload.status
     req.review_notes = payload.review_notes

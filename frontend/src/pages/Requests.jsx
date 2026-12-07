@@ -78,6 +78,11 @@ const STATUS_STYLES = {
     icon: Hourglass,
     label: 'Pending Review',
   },
+  expired: {
+    pill: 'bg-slate-100 text-slate-600 border-slate-300',
+    icon: Clock,
+    label: 'Expired',
+  },
 };
 
 export const Requests = () => {
@@ -263,9 +268,10 @@ export const Requests = () => {
         if (item.status === 'pending') acc.pending += 1;
         else if (item.status === 'approved') acc.approved += 1;
         else if (item.status === 'rejected') acc.rejected += 1;
+        else if (item.status === 'expired') acc.expired += 1;
         return acc;
       },
-      { all: 0, pending: 0, approved: 0, rejected: 0 }
+      { all: 0, pending: 0, approved: 0, rejected: 0, expired: 0 }
     );
   }, [combinedHistory]);
 
@@ -666,6 +672,7 @@ export const Requests = () => {
                 { key: 'pending', label: `Pending (${statusCounts.pending})` },
                 { key: 'approved', label: `Approved (${statusCounts.approved})` },
                 { key: 'rejected', label: `Rejected (${statusCounts.rejected})` },
+                { key: 'expired', label: `Expired (${statusCounts.expired})` },
               ].map((tab) => (
                 <button
                   key={tab.key}
