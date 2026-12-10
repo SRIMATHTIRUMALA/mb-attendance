@@ -80,3 +80,4 @@ class TodayStatusResponse(BaseModel):
     testing_mode: Optional[bool] = False
     geofence_enabled: Optional[bool] = False
     day_leave_context: Optional[Dict[str, Any]] = None
+    weekly_off_balance: Optional[Dict[str, Any]] = None

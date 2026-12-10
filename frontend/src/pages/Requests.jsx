@@ -5,7 +5,8 @@ import {
   getLeaveRequests,
   createLeaveRequest,
   deleteLeaveRequest,
-  deleteCorrectionRequest
+  deleteCorrectionRequest,
+  getWeeklyOffBalance
 } from '../services/requests';
 import { formatDate } from '../utils/formatters';
 import {
@@ -111,6 +112,16 @@ export const Requests = () => {
   const [deletingId, setDeletingId] = useState(null);
   const [submitMsg, setSubmitMsg] = useState(null);
   const [errorMsg, setErrorMsg] = useState(null);
+  const [woBalance, setWoBalance] = useState(null);
+
+  const loadWeeklyOffBalance = async (refDate = startDate) => {
+    try {
+      const bal = await getWeeklyOffBalance(refDate);
+      setWoBalance(bal);
+    } catch (err) {
+      console.error('Error loading weekly off balance:', err);
+    }
+  };
 
   const loadAllRequests = async () => {
     setLoading(true);
@@ -130,7 +141,14 @@ export const Requests = () => {
 
   useEffect(() => {
     loadAllRequests();
+    loadWeeklyOffBalance();
   }, []);
+
+  useEffect(() => {
+    if (category === 'weekly_off' && startDate) {
+      loadWeeklyOffBalance(startDate);
+    }
+  }, [category, startDate]);
 
   const handleDeleteRequest = async (item) => {
     const typeLabel = item.kind === 'leave' ? 'leave/permission' : 'punch correction';
@@ -148,6 +166,7 @@ export const Requests = () => {
       setSubmitMsg('Request deleted successfully.');
       setTimeout(() => setSubmitMsg(null), 3500);
       loadAllRequests();
+      loadWeeklyOffBalance(startDate);
     } catch (err) {
       setErrorMsg(err.response?.data?.detail || 'Failed to delete request.');
     } finally {
@@ -208,7 +227,7 @@ export const Requests = () => {
           end_date: startDate,
           reason: reason.trim() ? `[WEEKLY OFF] ${reason.trim()}` : 'Weekly Off',
         });
-        setSubmitMsg('Weekly off request submitted to Admin for review!');
+        setSubmitMsg('Weekly Off approved automatically! (1 balance used)');
       } else if (category === 'correction') {
         await createCorrectionRequest({
           request_type: correctionType,
@@ -222,6 +241,7 @@ export const Requests = () => {
       setReason('');
       setActualTime('');
       loadAllRequests();
+      loadWeeklyOffBalance(startDate);
       setTimeout(() => setSubmitMsg(null), 4000);
     } catch (err) {
       setErrorMsg(err.response?.data?.detail || 'Failed to submit request. Please try again.');
@@ -370,7 +390,9 @@ export const Requests = () => {
               <PlusCircle className="h-4 w-4 text-solar-600" />
               <span>New Request Application</span>
             </h3>
-            <span className="text-[11px] font-semibold text-slate-400">Sent to Admin</span>
+            <span className="text-[11px] font-semibold text-slate-400">
+              {category === 'weekly_off' ? 'Auto-Approved' : 'Sent to Admin'}
+            </span>
           </div>
 
           {/* 4 Clear Category Cards */}
@@ -562,17 +584,52 @@ export const Requests = () => {
 
             {/* 4. Weekly Off Fields */}
             {category === 'weekly_off' && (
-              <div>
-                <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
-                  Weekly Off Date *
-                </label>
-                <input
-                  type="date"
-                  required
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
-                />
+              <div className="space-y-3">
+                {woBalance && (
+                  <div className="p-3 rounded-2xl bg-sky-50/80 border border-sky-200 text-[11px]">
+                    <div className="grid grid-cols-4 gap-1.5 text-center">
+                      <div className="bg-white rounded-xl py-1.5 px-1 border border-sky-100">
+                        <p className="font-black text-slate-700">{woBalance.carried_forward}</p>
+                        <p className="text-[9px] font-bold text-slate-400 uppercase">Carry Fwd</p>
+                      </div>
+                      <div className="bg-white rounded-xl py-1.5 px-1 border border-sky-100">
+                        <p className="font-black text-slate-700">{woBalance.cycle_earned}</p>
+                        <p className="text-[9px] font-bold text-slate-400 uppercase">This Cycle</p>
+                      </div>
+                      <div className="bg-white rounded-xl py-1.5 px-1 border border-sky-100">
+                        <p className="font-black text-sky-700">{woBalance.used}</p>
+                        <p className="text-[9px] font-bold text-sky-500 uppercase">Used</p>
+                      </div>
+                      <div className="bg-white rounded-xl py-1.5 px-1 border border-emerald-200">
+                        <p className="font-black text-emerald-700">{woBalance.remaining}</p>
+                        <p className="text-[9px] font-bold text-emerald-600 uppercase">Remaining</p>
+                      </div>
+                    </div>
+                    <p className="text-[10px] text-sky-800 mt-2 font-medium">
+                      Max 1 Weekly Off per week (Mon–Sun) — instant auto-approval, no Admin wait.
+                    </p>
+                  </div>
+                )}
+
+                <div>
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-slate-600 mb-1.5">
+                    Weekly Off Date *
+                  </label>
+                  <input
+                    type="date"
+                    required
+                    min={todayStr}
+                    value={startDate}
+                    onChange={(e) => setStartDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-2xl border border-slate-200 bg-slate-50/50 text-xs font-semibold text-slate-800 focus:bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30"
+                  />
+                </div>
+
+                {woBalance && woBalance.remaining <= 0 && (
+                  <div className="p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-[11px] font-semibold">
+                    0 Weekly Offs remaining for this cycle. Please apply under Full Day Leave instead.
+                  </div>
+                )}
               </div>
             )}
 
@@ -644,10 +701,14 @@ export const Requests = () => {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || (category === 'weekly_off' && woBalance && woBalance.remaining <= 0)}
               className="w-full py-3 rounded-2xl bg-solar-500 hover:bg-solar-600 text-white font-bold text-xs shadow-md shadow-amber-500/20 disabled:opacity-50 transition-all cursor-pointer"
             >
-              {submitting ? 'Submitting to Admin...' : 'Submit Request to Admin'}
+              {submitting
+                ? 'Submitting...'
+                : category === 'weekly_off'
+                ? 'Take Weekly Off (Auto-Approve)'
+                : 'Submit Request to Admin'}
             </button>
           </form>
         </div>

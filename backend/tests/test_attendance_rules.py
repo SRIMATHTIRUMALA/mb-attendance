@@ -381,3 +381,117 @@ def test_rule_18_expired_leave_request(client, emp1_token, admin_token):
     )
     assert res_appr.status_code == 400
     assert "expired" in res_appr.json()["detail"].lower()
+
+
+# Rule 19: Weekly Off balance proration & carry-forward across cycles
+def test_rule_19_weekly_off_balance_and_carry_forward(db_session):
+    from app.models.profile import Profile
+    from app.models.schedule import EmployeeSchedule
+    from app.services.cycle_service import calculate_weekly_off_balance
+
+    emp_full = Profile(
+        id="flex-full-uuid",
+        employee_id="MB-FLEX-1",
+        full_name="Flex Full",
+        email="flex_full@mbsolarhub.com",
+        designation="Analyst",
+        role="employee",
+        employment_type="employee",
+        joining_date=date(2026, 11, 21),
+        is_active=True,
+    )
+    emp_mid = Profile(
+        id="flex-mid-uuid",
+        employee_id="MB-FLEX-2",
+        full_name="Flex Mid",
+        email="flex_mid@mbsolarhub.com",
+        designation="Analyst",
+        role="employee",
+        employment_type="employee",
+        joining_date=date(2026, 12, 5),
+        is_active=True,
+    )
+    db_session.add_all([emp_full, emp_mid])
+    db_session.add_all([
+        EmployeeSchedule(employee_id=emp_full.id, weekly_off_day=-1, effective_from=date(2026, 11, 21)),
+        EmployeeSchedule(employee_id=emp_mid.id, weekly_off_day=-1, effective_from=date(2026, 12, 5)),
+    ])
+    db_session.commit()
+
+    bal_full_dec = calculate_weekly_off_balance(db_session, emp_full, 2026, 12)
+    assert bal_full_dec["cycle_earned"] == 4
+    assert bal_full_dec["carried_forward"] == 0
+    assert bal_full_dec["remaining"] == 4
+
+    # Joined 05 Dec in 21 Nov - 20 Dec cycle => 16 days => 2 week-offs
+    bal_mid_dec = calculate_weekly_off_balance(db_session, emp_mid, 2026, 12)
+    assert bal_mid_dec["cycle_earned"] == 2
+    assert bal_mid_dec["remaining"] == 2
+
+    # Unused 2 week-offs carry forward into Jan 2027 cycle (2 + 4 = 6)
+    bal_mid_jan = calculate_weekly_off_balance(db_session, emp_mid, 2027, 1)
+    assert bal_mid_jan["carried_forward"] == 2
+    assert bal_mid_jan["cycle_earned"] == 4
+    assert bal_mid_jan["total_available"] == 6
+    assert bal_mid_jan["remaining"] == 6
+
+
+# Rule 20: Weekly Off self-service auto-approves, enforces 1-per-week & blocks past dates
+def test_rule_20_weekly_off_auto_approve_and_one_per_week(client, db_session, emp1_token):
+    from datetime import timedelta
+    from app.models.profile import Profile
+    from app.models.schedule import EmployeeSchedule
+
+    emp1 = db_session.query(Profile).filter(Profile.id == "emp1-uuid-1").first()
+    today_d = date.today()
+    emp1.joining_date = today_d - timedelta(days=30)
+    sched = db_session.query(EmployeeSchedule).filter(EmployeeSchedule.employee_id == emp1.id).first()
+    sched.weekly_off_day = -1
+    db_session.commit()
+
+    # Pick next week's Monday & Tuesday (always future, same Mon-Sun week)
+    days_until_next_mon = (7 - today_d.weekday()) or 7
+    next_mon = today_d + timedelta(days=days_until_next_mon)
+    next_tue = next_mon + timedelta(days=1)
+
+    # 1. Past date blocked
+    res_past = client.post(
+        "/api/requests/leave",
+        headers={"Authorization": f"Bearer {emp1_token}"},
+        json={
+            "leave_type": "weekly_off",
+            "start_date": "2020-01-01",
+            "end_date": "2020-01-01",
+            "reason": "Weekly Off",
+        },
+    )
+    assert res_past.status_code == 400
+    assert "past date" in res_past.json()["detail"].lower()
+
+    # 2. Valid upcoming Weekly Off auto-approves immediately
+    res_ok = client.post(
+        "/api/requests/leave",
+        headers={"Authorization": f"Bearer {emp1_token}"},
+        json={
+            "leave_type": "weekly_off",
+            "start_date": next_mon.isoformat(),
+            "end_date": next_mon.isoformat(),
+            "reason": "Weekly Off",
+        },
+    )
+    assert res_ok.status_code == 200
+    assert res_ok.json()["status"] == "approved"
+
+    # 3. Second Weekly Off in the SAME week (next Tuesday) is blocked
+    res_dup_week = client.post(
+        "/api/requests/leave",
+        headers={"Authorization": f"Bearer {emp1_token}"},
+        json={
+            "leave_type": "weekly_off",
+            "start_date": next_tue.isoformat(),
+            "end_date": next_tue.isoformat(),
+            "reason": "Weekly Off",
+        },
+    )
+    assert res_dup_week.status_code == 400
+    assert "1 weekly off" in res_dup_week.json()["detail"].lower()

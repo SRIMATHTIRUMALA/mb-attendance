@@ -11,6 +11,7 @@ from app.models.attendance import AttendanceRecord, LunchRecord
 from app.models.request import CorrectionRequest
 from app.models.profile import Profile, AppSettings
 from app.services.schedule_service import get_now_ist, to_ist, check_day_status, get_day_leave_context, IST
+from app.services.cycle_service import get_cycle_year_month_for_date, calculate_weekly_off_balance
 from app.core.config import settings
 
 
@@ -420,6 +421,9 @@ def get_employee_today_status(db: Session, employee: Profile) -> Dict[str, Any]:
     has_unresolved_correction = (unresolved > 0)
 
     geofence_cfg = get_office_geofence(db)
+    staff_type = employee.employment_type or "employee"
+    c_year, c_month = get_cycle_year_month_for_date(staff_type, today)
+    wo_balance = calculate_weekly_off_balance(db, employee, c_year, c_month)
 
     return {
         "work_date": today,
@@ -437,5 +441,6 @@ def get_employee_today_status(db: Session, employee: Profile) -> Dict[str, Any]:
         "has_unresolved_correction": has_unresolved_correction,
         "testing_mode": settings.TEST_MODE_OPEN_WINDOWS,
         "geofence_enabled": bool(geofence_cfg["enabled"] and geofence_cfg["latitude"] is not None),
-        "day_leave_context": day_ctx
+        "day_leave_context": day_ctx,
+        "weekly_off_balance": wo_balance
     }

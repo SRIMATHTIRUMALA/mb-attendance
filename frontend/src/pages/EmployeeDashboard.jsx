@@ -160,6 +160,36 @@ export const EmployeeDashboard = () => {
         />
       </div>
 
+      {/* Weekly Off Balance Strip */}
+      {todayStatus?.weekly_off_balance && (
+        <div className="bg-white rounded-2xl border border-sky-200/80 shadow-xs p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
+              Weekly Off Balance ({todayStatus.weekly_off_balance.cycle_start} to {todayStatus.weekly_off_balance.cycle_end})
+            </p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Max 1 Weekly Off per week (Mon–Sun). Unused week-offs carry forward automatically.
+            </p>
+          </div>
+          <div className="grid grid-cols-3 gap-2.5 shrink-0 text-center">
+            <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200">
+              <p className="text-base font-black text-slate-900 leading-none">{todayStatus.weekly_off_balance.total_available}</p>
+              <p className="text-[10px] font-bold uppercase text-slate-500 mt-1">
+                Total {todayStatus.weekly_off_balance.carried_forward > 0 ? `(${todayStatus.weekly_off_balance.carried_forward}+${todayStatus.weekly_off_balance.cycle_earned})` : ''}
+              </p>
+            </div>
+            <div className="px-3.5 py-2 rounded-xl bg-sky-50 border border-sky-200">
+              <p className="text-base font-black text-sky-700 leading-none">{todayStatus.weekly_off_balance.used}</p>
+              <p className="text-[10px] font-bold uppercase text-sky-600 mt-1">Used</p>
+            </div>
+            <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200">
+              <p className="text-base font-black text-emerald-700 leading-none">{todayStatus.weekly_off_balance.remaining}</p>
+              <p className="text-[10px] font-bold uppercase text-emerald-600 mt-1">Remaining</p>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Unresolved correction banner */}
       {todayStatus?.has_unresolved_correction && (
         <div className="p-4 rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 text-xs flex items-center gap-3">

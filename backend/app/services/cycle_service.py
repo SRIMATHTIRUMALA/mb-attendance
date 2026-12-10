@@ -81,6 +81,138 @@ def get_active_cycle_for_today(staff_type: str, today: Optional[date] = None) ->
 
     return start_date, end_date
 
+
+def get_cycle_year_month_for_date(staff_type: str, target_date: date) -> Tuple[int, int]:
+    """Returns (cycle_year, cycle_month) containing target_date."""
+    is_intern = (staff_type or "").lower() == "intern"
+    cut_day = 15 if is_intern else 21
+    if target_date.day >= cut_day:
+        if target_date.month == 12:
+            return target_date.year + 1, 1
+        return target_date.year, target_date.month + 1
+    return target_date.year, target_date.month
+
+
+def calculate_weekly_off_balance(
+    db: Session,
+    employee: Profile,
+    target_year: int,
+    target_month: int,
+    include_pending: bool = False
+) -> Dict[str, Any]:
+    """
+    Calculates Weekly Off balance for an employee up to (target_year, target_month):
+    - Full cycle: 4 week-offs earned; mid-cycle joiner: min(4, active_days // 7).
+    - Unused week-offs carry forward across cycles from joining_date.
+    """
+    staff_type = employee.employment_type or "employee"
+    today_ist = get_now_ist().date()
+    joining = employee.joining_date or today_ist
+    j_year, j_month = get_cycle_year_month_for_date(staff_type, joining)
+    target_start, target_end = get_cycle_bounds(staff_type, target_year, target_month)
+
+    if (target_year, target_month) < (j_year, j_month):
+        return {
+            "carried_forward": 0,
+            "cycle_earned": 0,
+            "total_available": 0,
+            "used": 0,
+            "remaining": 0,
+            "cycle_start": target_start.isoformat(),
+            "cycle_end": target_end.isoformat(),
+        }
+
+    join_cycle_start, _ = get_cycle_bounds(staff_type, j_year, j_month)
+    statuses = ["approved", "pending"] if include_pending else ["approved"]
+
+    wo_leaves = db.query(LeaveRequest).filter(
+        LeaveRequest.employee_id == employee.id,
+        LeaveRequest.status.in_(statuses),
+        LeaveRequest.start_date <= target_end,
+        LeaveRequest.end_date >= join_cycle_start
+    ).all()
+
+    used_dates = set()
+    for l in wo_leaves:
+        if "weekly_off" in (l.leave_type or "").lower():
+            c = max(l.start_date, join_cycle_start)
+            while c <= min(l.end_date, target_end):
+                used_dates.add(c)
+                c += timedelta(days=1)
+
+    overrides = db.query(ScheduleOverride).filter(
+        ScheduleOverride.employee_id == employee.id,
+        ScheduleOverride.override_date >= join_cycle_start,
+        ScheduleOverride.override_date <= target_end
+    ).all()
+    ov_map = {ov.override_date: ov.is_working_day for ov in overrides}
+    for d, is_working in ov_map.items():
+        if not is_working:
+            used_dates.add(d)
+
+    att_wo = db.query(AttendanceRecord).filter(
+        AttendanceRecord.employee_id == employee.id,
+        AttendanceRecord.status == "weekly_off",
+        AttendanceRecord.work_date >= join_cycle_start,
+        AttendanceRecord.work_date <= target_end
+    ).all()
+    for r in att_wo:
+        used_dates.add(r.work_date)
+
+    fixed_off_day = get_employee_weekly_off_day(db, employee.id, today_ist)
+    if fixed_off_day is not None and 0 <= fixed_off_day <= 6:
+        cur_d = max(joining, join_cycle_start)
+        limit_d = min(today_ist, target_end)
+        while cur_d <= limit_d:
+            if cur_d.weekday() == fixed_off_day and ov_map.get(cur_d, True) is True:
+                used_dates.add(cur_d)
+            cur_d += timedelta(days=1)
+
+    running_carry = 0
+    y, m = j_year, j_month
+    result_bal = {
+        "carried_forward": 0,
+        "cycle_earned": 0,
+        "total_available": 0,
+        "used": 0,
+        "remaining": 0,
+        "cycle_start": target_start.isoformat(),
+        "cycle_end": target_end.isoformat(),
+    }
+
+    while (y, m) <= (target_year, target_month):
+        c_start, c_end = get_cycle_bounds(staff_type, y, m)
+        active_start = max(joining, c_start)
+        if active_start > c_end:
+            earned = 0
+        else:
+            active_days = (c_end - active_start).days + 1
+            earned = min(4, active_days // 7)
+
+        used_in_c = sum(1 for d in used_dates if c_start <= d <= c_end and d >= active_start)
+
+        if (y, m) == (target_year, target_month):
+            total_avail = running_carry + earned
+            result_bal = {
+                "carried_forward": running_carry,
+                "cycle_earned": earned,
+                "total_available": total_avail,
+                "used": used_in_c,
+                "remaining": max(0, total_avail - used_in_c),
+                "cycle_start": c_start.isoformat(),
+                "cycle_end": c_end.isoformat(),
+            }
+            break
+        else:
+            running_carry = max(0, running_carry + earned - used_in_c)
+
+        if m == 12:
+            y, m = y + 1, 1
+        else:
+            m += 1
+
+    return result_bal
+
 def calculate_employee_cycle_data(
     db: Session,
     employee: Profile,
@@ -241,6 +373,9 @@ def calculate_employee_cycle_data(
         curr_date += timedelta(days=1)
 
     total_days = (end_date - start_date).days + 1
+    staff_type = employee.employment_type or "employee"
+    c_year, c_month = get_cycle_year_month_for_date(staff_type, end_date)
+    wo_balance = calculate_weekly_off_balance(db, employee, c_year, c_month)
 
     return {
         "employee_id": employee.id,
@@ -248,7 +383,7 @@ def calculate_employee_cycle_data(
         "full_name": employee.full_name,
         "designation": employee.designation,
         "role": employee.role,
-        "employment_type": employee.employment_type or "employee",
+        "employment_type": staff_type,
         "cycle_start": start_date.isoformat(),
         "cycle_end": end_date.isoformat(),
         "total_days": total_days,
@@ -259,6 +394,7 @@ def calculate_employee_cycle_data(
         "leave_dates_str": ", ".join(leave_dates_list) if leave_dates_list else "None",
         "leave_dates_list": leave_dates_list,
         "weekly_off_count": weekly_off_count,
+        "weekly_off_balance": wo_balance,
         "absent_count": absent_count,
         "absent_dates_str": ", ".join(absent_dates_list) if absent_dates_list else "None",
         "absent_dates_list": absent_dates_list,
@@ -298,7 +434,7 @@ def generate_cycle_attendance_excel(
     border_cell = Border(left=border_thin, right=border_thin, top=border_thin, bottom=border_thin)
 
     # 1. Main Title Banner (Row 1-2)
-    ws.merge_cells("A1:N1")
+    ws.merge_cells("A1:P1")
     cell_title = ws["A1"]
     cell_title.value = f"MB SOLAR HUB — {cycle_title.upper()}"
     cell_title.font = font_title
@@ -306,7 +442,7 @@ def generate_cycle_attendance_excel(
     cell_title.alignment = Alignment(horizontal="center", vertical="center")
     ws.row_dimensions[1].height = 28
 
-    ws.merge_cells("A2:N2")
+    ws.merge_cells("A2:P2")
     cell_sub = ws["A2"]
     cell_sub.value = f"Attendance Cycle: {start_date.strftime('%d %B %Y')} to {end_date.strftime('%d %B %Y')} • Generated for Executive Review"
     cell_sub.font = font_subtitle
@@ -326,7 +462,9 @@ def generate_cycle_attendance_excel(
         "Category",
         "Cycle Days",
         "Present Days",
-        "Weekly Offs",
+        "Week-Off Total",
+        "Week-Off Used",
+        "Week-Off Remaining",
         "Approved Leaves",
         "Approved Leave Dates",
         "Late Days",
@@ -362,52 +500,55 @@ def generate_cycle_attendance_excel(
         c_pres.fill = fill_green
         c_pres.font = font_bold
 
-        # Weekly Off
-        ws.cell(row=row_idx, column=8, value=emp.get("weekly_off_count", 0)).alignment = Alignment(horizontal="center", vertical="center")
+        # Weekly Off Balance (Total, Used, Remaining)
+        wo_bal = emp.get("weekly_off_balance") or {}
+        ws.cell(row=row_idx, column=8, value=wo_bal.get("total_available", 0)).alignment = Alignment(horizontal="center", vertical="center")
+        ws.cell(row=row_idx, column=9, value=wo_bal.get("used", emp.get("weekly_off_count", 0))).alignment = Alignment(horizontal="center", vertical="center")
+        ws.cell(row=row_idx, column=10, value=wo_bal.get("remaining", 0)).alignment = Alignment(horizontal="center", vertical="center")
 
         # Leaves Count
-        c_leave = ws.cell(row=row_idx, column=9, value=emp.get("leave_count", 0))
+        c_leave = ws.cell(row=row_idx, column=11, value=emp.get("leave_count", 0))
         c_leave.alignment = Alignment(horizontal="center", vertical="center")
         if emp.get("leave_count", 0) > 0:
             c_leave.fill = fill_purple
             c_leave.font = font_bold
 
         # Approved Leave Dates
-        c_leave_dates = ws.cell(row=row_idx, column=10, value=emp.get("leave_dates_str", "None"))
+        c_leave_dates = ws.cell(row=row_idx, column=12, value=emp.get("leave_dates_str", "None"))
         c_leave_dates.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
         if emp.get("leave_count", 0) > 0:
             c_leave_dates.fill = fill_purple
             c_leave_dates.font = font_bold
 
         # Late Days
-        c_late = ws.cell(row=row_idx, column=11, value=emp.get("late_count", 0))
+        c_late = ws.cell(row=row_idx, column=13, value=emp.get("late_count", 0))
         c_late.alignment = Alignment(horizontal="center", vertical="center")
         if emp.get("late_count", 0) > 0:
             c_late.fill = fill_amber
             c_late.font = font_bold
 
         # Late Mins
-        ws.cell(row=row_idx, column=12, value=emp.get("late_minutes_total", 0)).alignment = Alignment(horizontal="center", vertical="center")
+        ws.cell(row=row_idx, column=14, value=emp.get("late_minutes_total", 0)).alignment = Alignment(horizontal="center", vertical="center")
 
         # Absent Count
-        c_abs = ws.cell(row=row_idx, column=13, value=emp.get("absent_count", 0))
+        c_abs = ws.cell(row=row_idx, column=15, value=emp.get("absent_count", 0))
         c_abs.alignment = Alignment(horizontal="center", vertical="center")
         if emp.get("absent_count", 0) > 0:
             c_abs.fill = fill_red
             c_abs.font = font_bold
 
         # Absent Dates
-        c_abs_dates = ws.cell(row=row_idx, column=14, value=emp.get("absent_dates_str", "None"))
+        c_abs_dates = ws.cell(row=row_idx, column=16, value=emp.get("absent_dates_str", "None"))
         c_abs_dates.alignment = Alignment(horizontal="left", vertical="center", wrap_text=True)
         if emp.get("absent_count", 0) > 0:
             c_abs_dates.fill = fill_red
             c_abs_dates.font = font_bold
 
         # Apply borders and zebra striping for non-highlighted cells
-        for c in range(1, 15):
+        for c in range(1, 17):
             cell = ws.cell(row=row_idx, column=c)
             cell.border = border_cell
-            if c not in [7, 9, 10, 11, 13, 14] and row_idx % 2 == 0:
+            if c not in [7, 11, 12, 13, 15, 16] and row_idx % 2 == 0:
                 cell.fill = fill_zebra
 
         row_idx += 1
@@ -420,8 +561,8 @@ def generate_cycle_attendance_excel(
             val_str = str(cell.value or "")
             if len(val_str) > max_len and "\n" not in val_str:
                 max_len = len(val_str)
-        # Give generous width to dates columns (10 and 14)
-        if col_letter in ['J', 'N']:
+        # Give generous width to dates columns (12 and 16)
+        if col_letter in ['L', 'P']:
             ws.column_dimensions[col_letter].width = max(max_len + 3, 24)
         else:
             ws.column_dimensions[col_letter].width = max(max_len + 3, 11)

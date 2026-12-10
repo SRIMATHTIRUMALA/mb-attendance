@@ -47,3 +47,9 @@ export const deleteCorrectionRequest = async (id) => {
   const res = await api.delete(`/requests/corrections/${id}`);
   return res.data;
 };
+
+export const getWeeklyOffBalance = async (targetDate = null) => {
+  const params = targetDate ? { target_date: targetDate } : {};
+  const res = await api.get('/requests/weekly-off-balance', { params });
+  return res.data;
+};

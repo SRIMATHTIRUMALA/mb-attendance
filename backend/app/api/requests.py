@@ -18,6 +18,7 @@ from app.schemas.request import (
     CorrectionRequestResponse
 )
 from app.services.schedule_service import get_now_ist, IST
+from app.services.cycle_service import get_cycle_year_month_for_date, calculate_weekly_off_balance
 
 router = APIRouter(prefix="/requests", tags=["Requests & Approvals"])
 
@@ -83,12 +84,150 @@ def list_leave_requests(
         ))
     return res
 
+@router.get("/weekly-off-balance")
+def get_weekly_off_balance_endpoint(
+    target_date: Optional[date] = Query(None),
+    employee_id: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(get_current_user)
+):
+    """Returns Weekly Off earned, carry-forward, used, and remaining balance for the cycle containing target_date."""
+    target_emp = current_user
+    if employee_id and employee_id != current_user.id:
+        if current_user.role != "admin":
+            raise HTTPException(status_code=403, detail="Access denied")
+        target_emp = db.query(Profile).filter(Profile.id == employee_id).first()
+        if not target_emp:
+            raise HTTPException(status_code=404, detail="Employee not found")
+
+    ref_date = target_date or get_now_ist().date()
+    staff_type = target_emp.employment_type or "employee"
+    c_year, c_month = get_cycle_year_month_for_date(staff_type, ref_date)
+    return calculate_weekly_off_balance(db, target_emp, c_year, c_month)
+
+
 @router.post("/leave", response_model=LeaveRequestResponse)
 def create_leave_request(
     payload: LeaveRequestCreate,
     db: Session = Depends(get_db),
     current_user: Profile = Depends(get_current_user)
 ):
+    ltype = (payload.leave_type or "").lower()
+    is_weekly_off = "weekly_off" in ltype
+
+    if is_weekly_off:
+        today_ist = get_now_ist().date()
+        target_d = payload.start_date
+        if payload.end_date != payload.start_date:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Weekly Off can only be selected for 1 day at a time."
+            )
+        if target_d < today_ist:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Weekly Off cannot be selected for a past date. Please pick today or an upcoming date."
+            )
+
+        # 1. Check 1-per-week (Mon-Sun) rule
+        week_start = target_d - timedelta(days=target_d.weekday())
+        week_end = week_start + timedelta(days=6)
+        existing_wo_leaves = db.query(LeaveRequest).filter(
+            LeaveRequest.employee_id == current_user.id,
+            LeaveRequest.status.in_(["approved", "pending"]),
+            LeaveRequest.start_date <= week_end,
+            LeaveRequest.end_date >= week_start
+        ).all()
+        has_wo_in_week = any("weekly_off" in (x.leave_type or "").lower() for x in existing_wo_leaves)
+        has_ov_in_week = db.query(ScheduleOverride).filter(
+            ScheduleOverride.employee_id == current_user.id,
+            ScheduleOverride.is_working_day.is_(False),
+            ScheduleOverride.override_date >= week_start,
+            ScheduleOverride.override_date <= week_end
+        ).first() is not None
+        has_att_wo_in_week = db.query(AttendanceRecord).filter(
+            AttendanceRecord.employee_id == current_user.id,
+            AttendanceRecord.status == "weekly_off",
+            AttendanceRecord.work_date >= week_start,
+            AttendanceRecord.work_date <= week_end
+        ).first() is not None
+
+        if has_wo_in_week or has_ov_in_week or has_att_wo_in_week:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Only 1 Weekly Off is allowed per week (Mon–Sun). For another day off this week, please apply for Leave / Half-Day / Permission for Admin approval."
+            )
+
+        # 2. Check Weekly Off remaining balance in target cycle
+        staff_type = current_user.employment_type or "employee"
+        c_year, c_month = get_cycle_year_month_for_date(staff_type, target_d)
+        bal = calculate_weekly_off_balance(db, current_user, c_year, c_month, include_pending=True)
+        if bal["remaining"] <= 0:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="No Weekly Off balance remaining. Please submit a Full Day Leave request instead."
+            )
+
+        # 3. Auto-approve immediately & mark Weekly Off on schedule + attendance
+        leave = LeaveRequest(
+            employee_id=current_user.id,
+            leave_type=payload.leave_type,
+            start_date=target_d,
+            end_date=target_d,
+            reason=(payload.reason or "Weekly Off").strip(),
+            status="approved",
+            review_notes="Auto-approved (Weekly Off balance used)",
+            reviewed_at=datetime.utcnow()
+        )
+        db.add(leave)
+
+        rec = db.query(AttendanceRecord).filter(
+            AttendanceRecord.employee_id == current_user.id,
+            AttendanceRecord.work_date == target_d
+        ).first()
+        if not rec:
+            db.add(AttendanceRecord(
+                employee_id=current_user.id,
+                work_date=target_d,
+                status="weekly_off",
+                check_in_mode="weekly_off_approved",
+                late_minutes=0
+            ))
+        elif rec.check_in_time is None:
+            rec.status = "weekly_off"
+            rec.check_in_mode = "weekly_off_approved"
+
+        existing_ov = db.query(ScheduleOverride).filter(
+            ScheduleOverride.employee_id == current_user.id,
+            ScheduleOverride.override_date == target_d
+        ).first()
+        if existing_ov:
+            existing_ov.is_working_day = False
+            existing_ov.reason = leave.reason or "Weekly Off"
+        else:
+            db.add(ScheduleOverride(
+                employee_id=current_user.id,
+                override_date=target_d,
+                is_working_day=False,
+                reason=leave.reason or "Weekly Off"
+            ))
+
+        db.commit()
+        db.refresh(leave)
+        return LeaveRequestResponse(
+            id=leave.id,
+            employee_id=leave.employee_id,
+            employee_name=current_user.full_name,
+            leave_type=leave.leave_type,
+            start_date=leave.start_date,
+            end_date=leave.end_date,
+            reason=leave.reason,
+            status=leave.status,
+            review_notes=leave.review_notes,
+            reviewed_at=leave.reviewed_at,
+            created_at=leave.created_at
+        )
+
     leave = LeaveRequest(
         employee_id=current_user.id,
         leave_type=payload.leave_type,
@@ -283,6 +422,16 @@ def delete_leave_request(
         raise HTTPException(status_code=404, detail="Leave request not found")
     if current_user.role != "admin" and leave.employee_id != current_user.id:
         raise HTTPException(status_code=403, detail="Not authorized to delete this leave request")
+    if (
+        current_user.role != "admin"
+        and "weekly_off" in (leave.leave_type or "").lower()
+        and leave.status == "approved"
+        and leave.start_date < get_now_ist().date()
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Past Weekly Offs cannot be cancelled by employees. Contact Admin if a change is needed."
+        )
 
     # Clean up any auto-created attendance / schedule override records from this leave
     if leave.status == "approved":

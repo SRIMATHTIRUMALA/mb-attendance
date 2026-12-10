@@ -561,7 +561,16 @@ export const AttendanceReview = () => {
                         </td>
 
                         <td className="px-5 py-4 text-center font-medium text-slate-600">
-                          {emp.weekly_off_count}
+                          <div className="font-bold text-slate-800">
+                            {emp.weekly_off_balance
+                              ? `${emp.weekly_off_balance.used} / ${emp.weekly_off_balance.total_available}`
+                              : emp.weekly_off_count}
+                          </div>
+                          {emp.weekly_off_balance && (
+                            <div className="text-[10px] font-semibold text-sky-700 mt-0.5">
+                              Rem: {emp.weekly_off_balance.remaining}
+                            </div>
+                          )}
                         </td>
 
                         <td className="px-5 py-4 text-center">
@@ -1117,7 +1126,19 @@ export const AttendanceReview = () => {
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-slate-200">
                 <div className="text-[10px] font-bold text-slate-500 uppercase">Weekly Offs</div>
-                <div className="text-base font-black text-slate-700 mt-0.5">{selectedStaffDetail.weekly_off_count}</div>
+                <div className="text-base font-black text-slate-700 mt-0.5">
+                  {selectedStaffDetail.weekly_off_balance
+                    ? `${selectedStaffDetail.weekly_off_balance.used} / ${selectedStaffDetail.weekly_off_balance.total_available}`
+                    : selectedStaffDetail.weekly_off_count}
+                </div>
+                {selectedStaffDetail.weekly_off_balance && (
+                  <div className="text-[10px] font-semibold text-sky-700">
+                    Rem: {selectedStaffDetail.weekly_off_balance.remaining}
+                    {selectedStaffDetail.weekly_off_balance.carried_forward > 0
+                      ? ` (CF: ${selectedStaffDetail.weekly_off_balance.carried_forward})`
+                      : ''}
+                  </div>
+                )}
               </div>
               <div className="bg-white p-2.5 rounded-xl border border-purple-200">
                 <div className="text-[10px] font-bold text-purple-600 uppercase">Leaves</div>
