@@ -234,28 +234,6 @@ export const Register = () => {
             </p>
           </div>
 
-          {/* Weekly Off Day */}
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1.5">
-              Assigned Weekly Off Day *
-            </label>
-            <select
-              name="weekly_off_day"
-              value={formData.weekly_off_day}
-              onChange={handleChange}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500 transition-all"
-            >
-              {WEEKDAYS.map((w) => (
-                <option key={w.value} value={w.value}>
-                  {w.label}
-                </option>
-              ))}
-            </select>
-            <p className="text-[11px] text-slate-400 mt-1">
-              MB Solar Hub operates with flexible schedules (Sunday is not mandatory off).
-            </p>
-          </div>
-
           {/* Password fields */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
