@@ -602,11 +602,11 @@ export const Requests = () => {
                       </div>
                       <div className="bg-white rounded-xl py-1.5 px-1 border border-emerald-200">
                         <p className="font-black text-emerald-700">{woBalance.remaining}</p>
-                        <p className="text-[9px] font-bold text-emerald-600 uppercase">Remaining</p>
+                        <p className="text-[9px] font-bold text-emerald-600 uppercase">Month Left</p>
                       </div>
                     </div>
                     <p className="text-[10px] text-sky-800 mt-2 font-medium">
-                      Max 1 Weekly Off per week (Mon–Sun) — instant auto-approval, no Admin wait.
+                      Only 1 Weekly Off allowed per week (Mon–Sun). Unused week-offs save into Month Left and carry forward.
                     </p>
                   </div>
                 )}

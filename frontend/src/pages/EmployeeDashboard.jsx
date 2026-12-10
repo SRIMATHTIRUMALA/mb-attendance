@@ -162,20 +162,20 @@ export const EmployeeDashboard = () => {
 
       {/* Weekly Off Balance Strip */}
       {todayStatus?.weekly_off_balance && (
-        <div className="bg-white rounded-2xl border border-sky-200/80 shadow-xs p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="bg-white rounded-2xl border border-sky-200/80 shadow-xs p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-wider text-sky-700">
               Weekly Off Balance ({todayStatus.weekly_off_balance.cycle_start} to {todayStatus.weekly_off_balance.cycle_end})
             </p>
-            <p className="text-xs text-slate-500 mt-0.5">
-              Max 1 Weekly Off per week (Mon–Sun). Unused week-offs carry forward automatically.
+            <p className="text-xs text-slate-600 mt-1">
+              <strong>1 Weekly Off allowed per week (Mon–Sun).</strong> Unused week-offs save into your <strong>Month Remaining</strong> balance (e.g., if skipped this week, they carry forward to upcoming weeks or next month).
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-2.5 shrink-0 text-center">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 shrink-0 text-center">
             <div className="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200">
               <p className="text-base font-black text-slate-900 leading-none">{todayStatus.weekly_off_balance.total_available}</p>
               <p className="text-[10px] font-bold uppercase text-slate-500 mt-1">
-                Total {todayStatus.weekly_off_balance.carried_forward > 0 ? `(${todayStatus.weekly_off_balance.carried_forward}+${todayStatus.weekly_off_balance.cycle_earned})` : ''}
+                Month Total {todayStatus.weekly_off_balance.carried_forward > 0 ? `(${todayStatus.weekly_off_balance.carried_forward}+${todayStatus.weekly_off_balance.cycle_earned})` : ''}
               </p>
             </div>
             <div className="px-3.5 py-2 rounded-xl bg-sky-50 border border-sky-200">
@@ -184,7 +184,13 @@ export const EmployeeDashboard = () => {
             </div>
             <div className="px-3.5 py-2 rounded-xl bg-emerald-50 border border-emerald-200">
               <p className="text-base font-black text-emerald-700 leading-none">{todayStatus.weekly_off_balance.remaining}</p>
-              <p className="text-[10px] font-bold uppercase text-emerald-600 mt-1">Remaining</p>
+              <p className="text-[10px] font-bold uppercase text-emerald-600 mt-1">Month Left</p>
+            </div>
+            <div className={`px-3.5 py-2 rounded-xl border ${todayStatus.weekly_off_balance.this_week_remaining > 0 ? 'bg-amber-50 border-amber-200' : 'bg-slate-100 border-slate-200'}`}>
+              <p className={`text-base font-black leading-none ${todayStatus.weekly_off_balance.this_week_remaining > 0 ? 'text-amber-700' : 'text-slate-500'}`}>
+                {todayStatus.weekly_off_balance.this_week_remaining ?? 0} / 1
+              </p>
+              <p className="text-[10px] font-bold uppercase text-slate-500 mt-1">This Week</p>
             </div>
           </div>
         </div>

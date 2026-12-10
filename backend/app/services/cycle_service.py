@@ -118,6 +118,8 @@ def calculate_weekly_off_balance(
             "total_available": 0,
             "used": 0,
             "remaining": 0,
+            "this_week_used": 0,
+            "this_week_remaining": 0,
             "cycle_start": target_start.isoformat(),
             "cycle_end": target_end.isoformat(),
         }
@@ -187,18 +189,25 @@ def calculate_weekly_off_balance(
             earned = 0
         else:
             active_days = (c_end - active_start).days + 1
-            earned = min(4, active_days // 7)
+            earned = min(4, (active_days + 3) // 7)
 
         used_in_c = sum(1 for d in used_dates if c_start <= d <= c_end and d >= active_start)
 
         if (y, m) == (target_year, target_month):
             total_avail = running_carry + earned
+            rem = max(0, total_avail - used_in_c)
+            week_start = today_ist - timedelta(days=today_ist.weekday())
+            week_end = week_start + timedelta(days=6)
+            this_week_used = sum(1 for d in used_dates if week_start <= d <= week_end)
+            this_week_rem = max(0, min(1 - this_week_used, rem))
             result_bal = {
                 "carried_forward": running_carry,
                 "cycle_earned": earned,
                 "total_available": total_avail,
                 "used": used_in_c,
-                "remaining": max(0, total_avail - used_in_c),
+                "remaining": rem,
+                "this_week_used": this_week_used,
+                "this_week_remaining": this_week_rem,
                 "cycle_start": c_start.isoformat(),
                 "cycle_end": c_end.isoformat(),
             }
