@@ -25,3 +25,16 @@ export const getDayName = (dayIndex) => {
   const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   return days[dayIndex] || 'Flexible (No Fixed Day)';
 };
+
+export const formatCycleTitle = (startIso, endIso) => {
+  if (!startIso || !endIso) return '';
+  const parseLocal = (iso) => {
+    const [y, m, d] = iso.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  };
+  const s = parseLocal(startIso);
+  const e = parseLocal(endIso);
+  const monthTitle = e.toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  const fmtShort = (dt) => dt.toLocaleDateString('en-IN', { day: '2-digit', month: 'short' });
+  return `${monthTitle}: ${fmtShort(s)} – ${fmtShort(e)}`;
+};

@@ -8,7 +8,7 @@ import {
   deleteCorrectionRequest,
   getWeeklyOffBalance
 } from '../services/requests';
-import { formatDate } from '../utils/formatters';
+import { formatDate, formatCycleTitle } from '../utils/formatters';
 import {
   Calendar,
   Clock,
@@ -587,6 +587,9 @@ export const Requests = () => {
               <div className="space-y-3">
                 {woBalance && (
                   <div className="p-3 rounded-2xl bg-sky-50/80 border border-sky-200 text-[11px]">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-sky-700 mb-2">
+                      {formatCycleTitle(woBalance.cycle_start, woBalance.cycle_end)}
+                    </p>
                     <div className="grid grid-cols-4 gap-1.5 text-center">
                       <div className="bg-white rounded-xl py-1.5 px-1 border border-sky-100">
                         <p className="font-black text-slate-700">{woBalance.carried_forward}</p>
@@ -594,7 +597,7 @@ export const Requests = () => {
                       </div>
                       <div className="bg-white rounded-xl py-1.5 px-1 border border-sky-100">
                         <p className="font-black text-slate-700">{woBalance.cycle_earned}</p>
-                        <p className="text-[9px] font-bold text-slate-400 uppercase">This Cycle</p>
+                        <p className="text-[9px] font-bold text-slate-400 uppercase">Cycle Quota</p>
                       </div>
                       <div className="bg-white rounded-xl py-1.5 px-1 border border-sky-100">
                         <p className="font-black text-sky-700">{woBalance.used}</p>
@@ -602,11 +605,11 @@ export const Requests = () => {
                       </div>
                       <div className="bg-white rounded-xl py-1.5 px-1 border border-emerald-200">
                         <p className="font-black text-emerald-700">{woBalance.remaining}</p>
-                        <p className="text-[9px] font-bold text-emerald-600 uppercase">Month Left</p>
+                        <p className="text-[9px] font-bold text-emerald-600 uppercase">Remaining</p>
                       </div>
                     </div>
                     <p className="text-[10px] text-sky-800 mt-2 font-medium">
-                      Only 1 Weekly Off allowed per week (Mon–Sun). Unused week-offs save into Month Left and carry forward.
+                      Only 1 Weekly Off allowed per week (Mon–Sun). Unused week-offs save into Remaining Week Offs and carry forward.
                     </p>
                   </div>
                 )}
