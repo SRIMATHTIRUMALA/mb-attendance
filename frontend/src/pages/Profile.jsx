@@ -55,6 +55,27 @@ export const Profile = () => {
   const [passwordMsg, setPasswordMsg] = useState(null);
   const [passwordError, setPasswordError] = useState(null);
 
+  // Admin Test Email state
+  const [sendingTestEmail, setSendingTestEmail] = useState(false);
+  const [testEmailResult, setTestEmailResult] = useState(null);
+
+  const handleSendTestEmail = async () => {
+    setSendingTestEmail(true);
+    setTestEmailResult(null);
+    try {
+      const res = await api.post('/reports/test-email');
+      if (res.data?.success) {
+        setTestEmailResult({ ok: true, text: `Test email sent to ${res.data.recipient}` });
+      } else {
+        setTestEmailResult({ ok: false, text: res.data?.error || 'Failed to send test email.' });
+      }
+    } catch (err) {
+      setTestEmailResult({ ok: false, text: err.response?.data?.detail || 'Failed to send test email.' });
+    } finally {
+      setSendingTestEmail(false);
+    }
+  };
+
   useEffect(() => {
     const fetchFreshProfile = async () => {
       setLoadingProfile(true);
@@ -488,6 +509,38 @@ export const Profile = () => {
               </div>
             </form>
           </div>
+
+          {/* Admin Test Email Card */}
+          {isAdmin && (
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm p-5">
+              <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <div>
+                  <h4 className="font-bold text-slate-900 text-sm flex items-center gap-2">
+                    <Mail className="h-4 w-4 text-solar-600" />
+                    <span>Gmail Notification Test</span>
+                  </h4>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Send a 1-click test email to verify Admin/Sir Gmail alerts are working.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSendTestEmail}
+                  disabled={sendingTestEmail}
+                  className="px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 shrink-0"
+                >
+                  <Mail className="h-3.5 w-3.5" />
+                  <span>{sendingTestEmail ? 'Sending...' : 'Send Test Email'}</span>
+                </button>
+              </div>
+              {testEmailResult && (
+                <div className={`mt-3 p-2.5 rounded-xl text-xs font-semibold flex items-center gap-2 ${testEmailResult.ok ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-rose-50 text-rose-700 border border-rose-200'}`}>
+                  {testEmailResult.ok ? <CheckCircle2 className="h-4 w-4 shrink-0" /> : <AlertCircle className="h-4 w-4 shrink-0" />}
+                  <span>{testEmailResult.text}</span>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Recovery Tips Card */}
           <div className="bg-gradient-to-r from-sky-50 to-indigo-50/60 rounded-2xl border border-sky-200/80 p-5 text-xs text-sky-950">

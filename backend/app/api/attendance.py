@@ -20,6 +20,9 @@ from app.services.attendance_service import (
     get_employee_today_status,
     get_office_geofence
 )
+from app.services.email_service import send_late_arrival_alert
+from app.services.schedule_service import IST
+from app.services.cycle_service import get_cycle_year_month_for_date, get_cycle_bounds
 
 router = APIRouter(prefix="/attendance", tags=["Attendance"])
 
@@ -41,6 +44,28 @@ def check_in(
     lat = payload.latitude if payload else None
     lng = payload.longitude if payload else None
     record = process_check_in(db, current_user, custom_time=ts, latitude=lat, longitude=lng)
+    if record.status == "late" and record.check_in_time:
+        cin_ist = (
+            record.check_in_time.astimezone(IST)
+            if record.check_in_time.tzinfo
+            else record.check_in_time.replace(tzinfo=IST)
+        )
+        staff_type = current_user.employment_type or "employee"
+        c_year, c_month = get_cycle_year_month_for_date(staff_type, record.work_date)
+        cycle_start, cycle_end = get_cycle_bounds(staff_type, c_year, c_month)
+        cycle_late_count = db.query(AttendanceRecord).filter(
+            AttendanceRecord.employee_id == current_user.id,
+            AttendanceRecord.work_date >= cycle_start,
+            AttendanceRecord.work_date <= cycle_end,
+            AttendanceRecord.status == "late"
+        ).count()
+        send_late_arrival_alert(
+            db=db,
+            employee=current_user,
+            check_in_ist=cin_ist.strftime("%I:%M %p"),
+            date_str=record.work_date.strftime("%d-%b-%Y"),
+            cycle_late_count=cycle_late_count
+        )
     return record
 
 @router.post("/check-out", response_model=AttendanceResponse)

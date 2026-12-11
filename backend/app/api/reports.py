@@ -24,7 +24,11 @@ from app.services.cycle_service import (
     calculate_employee_cycle_data,
     generate_cycle_attendance_excel
 )
-from app.services.email_service import trigger_scheduled_management_report
+from app.services.email_service import (
+    trigger_scheduled_management_report,
+    get_sir_email_recipient,
+    send_email_with_attachments
+)
 from app.services.schedule_service import get_now_ist, check_day_status
 
 router = APIRouter(prefix="/reports", tags=["Reports & Analytics"])
@@ -187,6 +191,29 @@ def download_weekly_excel(
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
 
+
+@router.post("/test-email")
+def send_test_email(
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(require_admin)
+):
+    """Admin-only 1-click test email to verify Gmail SMTP configuration."""
+    recipient = get_sir_email_recipient(db)
+    subject = "[MB Solar Hub] Test Email — Gmail Notifications Active"
+    body_html = """
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+  <div style="background: #0f172a; color: #ffffff; padding: 16px 20px;">
+    <h2 style="margin: 0; font-size: 16px;">MB Solar Hub — Test Email</h2>
+  </div>
+  <div style="padding: 20px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+    <p>Hello Admin,</p>
+    <p>This is a 1-click test email from <strong>MB Solar Hub Attendance</strong>. Your Gmail notification module is configured and working properly.</p>
+  </div>
+</div>
+"""
+    success, error = send_email_with_attachments(recipient, subject, body_html)
+    return {"success": success, "recipient": recipient, "error": error}
+
 @router.get("/download/attendance-excel")
 def download_attendance_excel(
     start_date: Optional[date] = Query(None),
@@ -205,6 +232,29 @@ def download_attendance_excel(
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
+
+
+@router.post("/test-email")
+def send_test_email(
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(require_admin)
+):
+    """Admin-only 1-click test email to verify Gmail SMTP configuration."""
+    recipient = get_sir_email_recipient(db)
+    subject = "[MB Solar Hub] Test Email — Gmail Notifications Active"
+    body_html = """
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+  <div style="background: #0f172a; color: #ffffff; padding: 16px 20px;">
+    <h2 style="margin: 0; font-size: 16px;">MB Solar Hub — Test Email</h2>
+  </div>
+  <div style="padding: 20px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+    <p>Hello Admin,</p>
+    <p>This is a 1-click test email from <strong>MB Solar Hub Attendance</strong>. Your Gmail notification module is configured and working properly.</p>
+  </div>
+</div>
+"""
+    success, error = send_email_with_attachments(recipient, subject, body_html)
+    return {"success": success, "recipient": recipient, "error": error}
 
 @router.get("/download/pdf")
 def download_pdf(
@@ -365,3 +415,26 @@ def download_cycle_excel(
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": f"attachment; filename={filename}"}
     )
+
+
+@router.post("/test-email")
+def send_test_email(
+    db: Session = Depends(get_db),
+    current_user: Profile = Depends(require_admin)
+):
+    """Admin-only 1-click test email to verify Gmail SMTP configuration."""
+    recipient = get_sir_email_recipient(db)
+    subject = "[MB Solar Hub] Test Email — Gmail Notifications Active"
+    body_html = """
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+  <div style="background: #0f172a; color: #ffffff; padding: 16px 20px;">
+    <h2 style="margin: 0; font-size: 16px;">MB Solar Hub — Test Email</h2>
+  </div>
+  <div style="padding: 20px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+    <p>Hello Admin,</p>
+    <p>This is a 1-click test email from <strong>MB Solar Hub Attendance</strong>. Your Gmail notification module is configured and working properly.</p>
+  </div>
+</div>
+"""
+    success, error = send_email_with_attachments(recipient, subject, body_html)
+    return {"success": success, "recipient": recipient, "error": error}

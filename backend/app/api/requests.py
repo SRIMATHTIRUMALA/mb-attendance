@@ -19,6 +19,7 @@ from app.schemas.request import (
 )
 from app.services.schedule_service import get_now_ist, IST
 from app.services.cycle_service import get_cycle_year_month_for_date, calculate_weekly_off_balance
+from app.services.email_service import send_new_request_alert, send_request_status_email
 
 router = APIRouter(prefix="/requests", tags=["Requests & Approvals"])
 
@@ -240,6 +241,19 @@ def create_leave_request(
     db.commit()
     db.refresh(leave)
 
+    date_range = (
+        f"{leave.start_date.strftime('%d-%b-%Y')}"
+        if leave.start_date == leave.end_date
+        else f"{leave.start_date.strftime('%d-%b-%Y')} to {leave.end_date.strftime('%d-%b-%Y')}"
+    )
+    send_new_request_alert(
+        db=db,
+        employee=current_user,
+        request_type=leave.leave_type or "Leave",
+        date_or_time=date_range,
+        reason=leave.reason
+    )
+
     return LeaveRequestResponse(
         id=leave.id,
         employee_id=leave.employee_id,
@@ -312,6 +326,18 @@ def create_correction_request(
     db.add(req)
     db.commit()
     db.refresh(req)
+
+    time_part = ""
+    if req.requested_time:
+        rt = req.requested_time.astimezone(IST) if req.requested_time.tzinfo else req.requested_time
+        time_part = f" ({rt.strftime('%I:%M %p')})"
+    send_new_request_alert(
+        db=db,
+        employee=current_user,
+        request_type=f"Correction ({req.request_type})",
+        date_or_time=f"{req.target_date.strftime('%d-%b-%Y')}{time_part}",
+        reason=req.reason
+    )
 
     return CorrectionRequestResponse(
         id=req.id,
@@ -408,6 +434,19 @@ def review_leave_request(
             curr += timedelta(days=1)
 
     db.commit()
+    emp = db.query(Profile).filter(Profile.id == leave.employee_id).first()
+    date_range = (
+        f"{leave.start_date.strftime('%d-%b-%Y')}"
+        if leave.start_date == leave.end_date
+        else f"{leave.start_date.strftime('%d-%b-%Y')} to {leave.end_date.strftime('%d-%b-%Y')}"
+    )
+    send_request_status_email(
+        employee=emp,
+        request_type=leave.leave_type or "Leave",
+        date_or_time=date_range,
+        status_label=leave.status,
+        admin_comment=leave.review_notes
+    )
     return {"status": "success", "request_status": leave.status}
 
 @router.delete("/leave/{id}")
@@ -550,6 +589,14 @@ def review_correction_request(
             db.add(override)
 
     db.commit()
+    emp = db.query(Profile).filter(Profile.id == req.employee_id).first()
+    send_request_status_email(
+        employee=emp,
+        request_type=f"Correction ({req.request_type})",
+        date_or_time=req.target_date.strftime("%d-%b-%Y"),
+        status_label=req.status,
+        admin_comment=req.review_notes
+    )
     return {"status": "success", "request_status": req.status}
 
 @router.delete("/corrections/{request_id}")

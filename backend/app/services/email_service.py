@@ -1,3 +1,4 @@
+import html
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
@@ -46,7 +47,7 @@ def send_email_with_attachments(
 
     try:
         msg = MIMEMultipart()
-        msg["From"] = settings.EMAILS_FROM
+        msg["From"] = settings.EMAILS_FROM or settings.SMTP_USER
         msg["To"] = recipient_email
         msg["Subject"] = subject
         msg.attach(MIMEText(body_html, "html"))
@@ -59,7 +60,7 @@ def send_email_with_attachments(
                 part.add_header("Content-Disposition", f"attachment; filename={att['filename']}")
                 msg.attach(part)
 
-        server = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT)
+        server = smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=8)
         server.starttls()
         server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
         server.send_message(msg)
@@ -68,6 +69,116 @@ def send_email_with_attachments(
     except Exception as e:
         print(f"[EMAIL ERROR] Failed sending to {recipient_email}: {e}")
         return False, str(e)
+
+
+def send_late_arrival_alert(
+    db: Session,
+    employee: Profile,
+    check_in_ist: str,
+    date_str: str,
+    cycle_late_count: int
+) -> None:
+    """Send instant late-arrival alert email to Admin/Sir without blocking check-in."""
+    try:
+        recipient = get_sir_email_recipient(db)
+        if not recipient:
+            return
+        full_name = employee.full_name or "Staff Member"
+        emp_id = employee.employee_id or ""
+        designation = employee.designation or "Staff"
+        subject = f"[MB Solar Hub] Late Arrival Alert — {full_name} ({emp_id}) | {date_str}"
+        body_html = f"""
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+  <div style="background: #0f172a; color: #ffffff; padding: 16px 20px;">
+    <h2 style="margin: 0; font-size: 16px;">MB Solar Hub — Late Arrival Alert</h2>
+  </div>
+  <div style="padding: 20px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+    <p>Hello Admin,</p>
+    <p><strong>{html.escape(full_name)}</strong> (<code>{html.escape(emp_id)}</code> · {html.escape(designation)}) punched in late today.</p>
+    <table style="width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px;">
+      <tr><td style="padding: 6px; border-bottom: 1px solid #e2e8f0;"><strong>Date</strong></td><td style="padding: 6px; border-bottom: 1px solid #e2e8f0;">{html.escape(date_str)}</td></tr>
+      <tr><td style="padding: 6px; border-bottom: 1px solid #e2e8f0;"><strong>Check-In Time</strong></td><td style="padding: 6px; border-bottom: 1px solid #e2e8f0; color: #b45309; font-weight: bold;">{html.escape(check_in_ist)} (After 9:00 AM IST)</td></tr>
+      <tr><td style="padding: 6px;"><strong>Late Days This Cycle</strong></td><td style="padding: 6px;">{cycle_late_count}</td></tr>
+    </table>
+    <a href="https://mbattendance.vercel.app/admin/attendance" style="display: inline-block; padding: 10px 16px; background: #f59e0b; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold;">Open Attendance Review</a>
+  </div>
+</div>
+"""
+        send_email_with_attachments(recipient, subject, body_html)
+    except Exception as e:
+        print(f"[EMAIL ERROR] send_late_arrival_alert failed: {e}")
+
+
+def send_new_request_alert(
+    db: Session,
+    employee: Profile,
+    request_type: str,
+    date_or_time: str,
+    reason: str
+) -> None:
+    """Send instant new leave/permission/correction alert email to Admin/Sir."""
+    try:
+        recipient = get_sir_email_recipient(db)
+        if not recipient:
+            return
+        full_name = employee.full_name or "Staff Member"
+        emp_id = employee.employee_id or ""
+        subject = f"[MB Solar Hub] New {request_type} Request — {full_name} ({emp_id})"
+        body_html = f"""
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+  <div style="background: #0f172a; color: #ffffff; padding: 16px 20px;">
+    <h2 style="margin: 0; font-size: 16px;">MB Solar Hub — New {html.escape(request_type)} Request</h2>
+  </div>
+  <div style="padding: 20px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+    <p>Hello Admin,</p>
+    <p><strong>{html.escape(full_name)}</strong> (<code>{html.escape(emp_id)}</code>) submitted a new request for your review:</p>
+    <table style="width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 13px;">
+      <tr><td style="padding: 6px; border-bottom: 1px solid #e2e8f0;"><strong>Request Type</strong></td><td style="padding: 6px; border-bottom: 1px solid #e2e8f0;">{html.escape(request_type)}</td></tr>
+      <tr><td style="padding: 6px; border-bottom: 1px solid #e2e8f0;"><strong>Date(s) / Time</strong></td><td style="padding: 6px; border-bottom: 1px solid #e2e8f0;">{html.escape(date_or_time)}</td></tr>
+      <tr><td style="padding: 6px;"><strong>Reason</strong></td><td style="padding: 6px;">{html.escape(reason or "-")}</td></tr>
+    </table>
+    <a href="https://mbattendance.vercel.app/admin/attendance" style="display: inline-block; padding: 10px 16px; background: #0f172a; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold;">Review &amp; Approve / Reject</a>
+  </div>
+</div>
+"""
+        send_email_with_attachments(recipient, subject, body_html)
+    except Exception as e:
+        print(f"[EMAIL ERROR] send_new_request_alert failed: {e}")
+
+
+def send_request_status_email(
+    employee: Optional[Profile],
+    request_type: str,
+    date_or_time: str,
+    status_label: str,
+    admin_comment: Optional[str] = None
+) -> None:
+    """Notify employee by email when their leave/permission/correction request is approved or rejected."""
+    try:
+        if not employee or not employee.email:
+            return
+        full_name = employee.full_name or "Team Member"
+        is_approved = status_label.lower() == "approved"
+        header_color = "#15803d" if is_approved else "#b91c1c"
+        display_status = status_label.capitalize()
+        remark = admin_comment or "No remark provided."
+        subject = f"[MB Solar Hub] Your {request_type} Request was {display_status}"
+        body_html = f"""
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden;">
+  <div style="background: {header_color}; color: #ffffff; padding: 16px 20px;">
+    <h2 style="margin: 0; font-size: 16px;">Request {html.escape(display_status)}</h2>
+  </div>
+  <div style="padding: 20px; color: #1e293b; font-size: 14px; line-height: 1.6;">
+    <p>Hi <strong>{html.escape(full_name)}</strong>,</p>
+    <p>Your <strong>{html.escape(request_type)}</strong> request for <strong>{html.escape(date_or_time)}</strong> has been <strong>{html.escape(display_status)}</strong> by Admin.</p>
+    <p><strong>Admin Remark:</strong> {html.escape(remark)}</p>
+    <a href="https://mbattendance.vercel.app/requests" style="display: inline-block; padding: 10px 16px; background: #0f172a; color: #ffffff; text-decoration: none; border-radius: 8px; font-weight: bold;">View My Requests</a>
+  </div>
+</div>
+"""
+        send_email_with_attachments(employee.email, subject, body_html)
+    except Exception as e:
+        print(f"[EMAIL ERROR] send_request_status_email failed: {e}")
 
 def trigger_scheduled_management_report(db: Session, report_type: str = "daily", target_date: Optional[date] = None) -> Dict[str, Any]:
     """
